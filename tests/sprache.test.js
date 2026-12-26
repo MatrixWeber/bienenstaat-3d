@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { Schwarm } from '../src/bewegung.js';
 import { KAPITEL } from '../src/leben.js';
 import { SPRUENGE, STOERUNGEN, Volk } from '../src/modell.js';
@@ -57,5 +57,34 @@ describe('Übersetzungen', () => {
         const satz = (kuerzel, tage) => { setzeSprache(kuerzel); return t('Beenden (noch {tage})', { tage }); };
         expect([satz('en', 1), satz('de', 2), satz('es', 2)]).toEqual(['Stop (1 day left)', 'Beenden (noch 2 Tage)', 'Terminar (quedan 2 días)']);
         expect([1, 3, 5].map(n => satz('ru', n))).toEqual(['Закончить (ещё 1 день)', 'Закончить (ещё 3 дня)', 'Закончить (ещё 5 дней)']);
+    });
+});
+
+describe('Sprachwahl', () => {
+    afterEach(() => vi.unstubAllGlobals());
+
+    async function lade(search, gemerkt = null)
+    {
+        const speicher = { getItem: () => gemerkt, setItem: vi.fn() };
+        const history = { replaceState: vi.fn() };
+        vi.stubGlobal('location', { search });
+        vi.stubGlobal('localStorage', speicher);
+        vi.stubGlobal('history', history);
+        vi.resetModules();
+        return { ...await import('../src/sprache.js'), speicher, history };
+    }
+
+    it('?lang= geht vor der gemerkten Sprache und wird gemerkt, Unbekanntes zählt nicht', async () => {
+        const { aktuelleSprache, speicher } = await lade('?lang=de', 'es');
+        expect(aktuelleSprache()).toBe('de');
+        expect(speicher.setItem).toHaveBeenCalledWith('bienenstaat-sprache', 'de');
+        expect((await lade('?lang=xx', 'es')).aktuelleSprache()).toBe('es');
+        expect((await lade('')).aktuelleSprache()).toBe('en');
+    });
+
+    it('ein Wechsel in der App ersetzt ?lang= in der Adresse', async () => {
+        const { setzeSprache, history } = await lade('?lang=de');
+        setzeSprache('ru');
+        expect(history.replaceState).toHaveBeenCalledWith(null, '', '?lang=ru');
     });
 });
