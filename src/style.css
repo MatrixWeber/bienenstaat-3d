@@ -36,12 +36,12 @@ button:disabled { cursor: default; opacity: 0.55; }
 .gelb { background: var(--gelb); color: var(--tinte); }
 .brett.rot { background: var(--rot); color: #fff; }
 
-header { position: fixed; top: 16px; left: 18px; width: 256px; padding: 6px 14px 8px; border-radius: 3px; pointer-events: none; background: var(--kalk); }
+header { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 14px 10px; border-radius: 3px; background: var(--kalk); }
 h1 { font-size: 28px; }
-header p { font-size: 15px; margin: 0; }
+#ansicht { padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
 
-#links { position: fixed; top: 90px; left: 18px; bottom: 134px; width: 256px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
-#rechts { position: fixed; top: 16px; right: 18px; bottom: 134px; width: 312px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+#links { position: fixed; top: 16px; left: 18px; bottom: calc(var(--pult, 110px) + 24px); width: 256px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+#rechts { position: fixed; top: 16px; right: 18px; bottom: calc(var(--pult, 110px) + 24px); width: 312px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 #links > *, #rechts > * { pointer-events: auto; }
 summary { padding: 8px 14px; font-size: 18px; cursor: pointer; }
 #volk { flex: 0 1 auto; min-height: 38px; padding-bottom: 10px; overflow: auto; }
@@ -104,7 +104,7 @@ summary { padding: 8px 14px; font-size: 18px; cursor: pointer; }
 #leben small { font-size: 13px; }
 #leben i { grid-column: 1 / -1; height: 9px; width: calc(100% * var(--breite)); margin-left: calc(100% * var(--von)); background: var(--f); border: 1px solid var(--tinte); }
 
-#untertitel { position: fixed; left: 50%; bottom: 142px; transform: translateX(-50%); width: min(560px, calc(100vw - 660px)); min-width: 300px; margin: 0; padding: 11px 16px; background: var(--tinte); color: #fff; font-size: 17px; text-align: center; border-radius: 3px; }
+#untertitel { position: fixed; left: 50%; bottom: calc(var(--pult, 110px) + 30px); transform: translateX(-50%); width: min(560px, calc(100vw - 660px)); min-width: 300px; margin: 0; padding: 11px 16px; background: var(--tinte); color: #fff; font-size: 17px; text-align: center; border-radius: 3px; }
 
 #pult { position: fixed; left: 18px; right: 18px; bottom: 16px; display: flex; gap: 26px; padding: 12px 16px; align-items: stretch; }
 .block { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
@@ -126,9 +126,12 @@ summary { padding: 8px 14px; font-size: 18px; cursor: pointer; }
 .haken label { display: flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer; }
 .haken input { width: 16px; height: 16px; margin: 0; accent-color: var(--tinte); }
 
-#stoerungen { position: fixed; inset: auto 18px 134px auto; width: 330px; margin: 0; padding: 14px; max-height: calc(100dvh - 150px); overflow: auto; }
+#stoerungen { position: fixed; inset: auto 18px calc(var(--pult, 110px) + 24px) auto; width: min(640px, calc(100vw - 36px)); margin: 0; padding: 14px; max-height: calc(100dvh - var(--pult, 110px) - 40px); overflow: auto; }
 #stoerungen h2 { font-size: 21px; }
-.stoerung { padding: 10px 0; }
+#stoerliste { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 0 22px; }
+.stoerung { padding: 10px 0; display: flex; flex-direction: column; }
+.stoerung p { flex: 1; }
+.stoerung button + button { margin-top: 5px; }
 .stoerung h3 { margin: 0 0 2px; }
 .stoerung p { font-size: 14px; }
 #stoerungen button { background: #fff; color: var(--tinte); width: 100%; padding: 7px 10px; border-radius: 3px; font-weight: 700; }
@@ -137,7 +140,7 @@ summary { padding: 8px 14px; font-size: 18px; cursor: pointer; }
 #stoerungen #fuettern { background: var(--gelb); }
 #fuettern small { font-weight: 400; }
 
-dialog { width: min(480px, calc(100vw - 32px)); padding: 24px 26px; color: var(--tinte); }
+dialog { width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow: auto; padding: 24px 26px; color: var(--tinte); }
 dialog::backdrop { background: rgb(10 35 48 / 45%); }
 dialog h2 { font-size: 28px; margin-bottom: 10px; }
 dialog ul { padding-left: 20px; }
@@ -145,30 +148,110 @@ dialog li { margin-bottom: 5px; }
 dialog form { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
 dialog button + button { background: var(--gelb); color: var(--tinte); }
 
-@media (max-width: 1250px) {
+/* Einfache Ansicht: wenige große Schilder, die übrigen Tafeln bleiben eingeklappt. */
+.einfach .profi, body:not(.einfach) .nur-einfach { display: none !important; }
+.einfach { font-size: 17px; }
+.vorlage { position: absolute; }
+#bewohner { display: grid; gap: 8px; }
+#bewohner button { display: grid; grid-template-columns: 1fr auto; align-items: baseline; text-align: left; padding: 10px 14px; border-radius: 3px; background: var(--kalk); border-left: 12px solid var(--f); }
+#bewohner button:hover:not(:disabled) { background: #fff; }
+#bewohner strong, #bewohner b { font: 700 20px/1.2 'Gabarito', sans-serif; font-variant-numeric: tabular-nums; }
+#bewohner small { font-size: 15px; grid-column: 1 / -1; }
+#bewohner .koenigin { --f: #2f6bff; }
+#bewohner .arbeiterin { --f: var(--gelb); }
+#bewohner .drohn { --f: #17a37a; }
+.einfach #links { width: 270px; }
+.einfach #karte dd[data-feld='status'] { min-height: 48px; }
+.warum { margin: 0 0 10px; }
+.warum strong { display: block; }
+.einfach #pult { width: fit-content; max-width: calc(100vw - 24px); margin: 0 auto; flex-wrap: wrap; justify-content: center; gap: 10px 26px; }
+.einfach #pult .breit { flex: 0 1 auto; }
+.einfach .gruppe { flex-wrap: wrap; justify-content: center; gap: 6px; }
+.einfach .gruppe button { padding: 11px 15px; font-weight: 700; }
+#spruenge .fruehling { background: #c9e69a; }
+#spruenge .sommer { background: #ffe173; }
+#spruenge .herbst { background: #f0a25c; }
+#spruenge .winter { background: #dcecf5; }
+#spruenge button:hover { background: #fff; }
+.gruppe .blau { background: var(--blau); color: #fff; font-weight: 700; }
+.gruppe .blau:hover { background: #0f3547; }
+body:not(.einfach) #taten { display: grid; grid-template-columns: repeat(3, auto); }
+.einfach #untertitel { font-size: 19px; }
+
+.erzaehlt #pult, .erzaehlt #links > :not(header), .erzaehlt #rechts, .erzaehlt #ansicht, .erzaehlt #untertitel { display: none !important; }
+#leben-tafel { position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%); width: min(980px, calc(100vw - 24px)); padding: 14px 20px 16px; }
+#leben-weg { list-style: none; margin: 0 0 12px; padding: 0 0 12px; display: grid; grid-template-columns: repeat(8, 1fr); text-align: center; font-size: 16px; color: #5b564d; background: linear-gradient(var(--gelb) 0 0) bottom left / calc(100% * var(--w, 0)) 9px no-repeat, linear-gradient(#d9d5c8 0 0) bottom left / 100% 9px no-repeat; }
+#leben-weg .fertig { color: var(--tinte); }
+#leben-weg .jetzt { color: var(--tinte); font-weight: 700; }
+.erzaehlung { display: grid; grid-template-columns: 150px 1fr auto; gap: 20px; align-items: center; }
+.erzaehlung h2 { font-size: 30px; }
+#leben-text { font-size: 20px; line-height: 1.35; margin: 0; min-height: 81px; display: flex; align-items: center; }
+.erzaehlung .gruppe { flex-direction: column; }
+
+.gross { font-size: 19px; }
+.maskottchen { width: 132px; height: 92px; float: right; margin: -6px -4px 0 12px; }
+.tasten { clear: both; display: flex; gap: 14px; align-items: center; margin-top: 14px; }
+.tasten span { display: flex; gap: 3px; }
+kbd { font: 700 18px/30px 'Atkinson', sans-serif; width: 32px; text-align: center; background: #fff; border: 2px solid var(--tinte); border-bottom-width: 4px; border-radius: 4px; }
+#start button { font-size: 19px; padding: 12px 18px; }
+#wer { width: min(680px, calc(100vw - 24px)); }
+#wer .wege { display: block; margin-top: 12px; }
+.wege div { display: grid; grid-template-columns: 1fr 14px 1.5fr 14px 160px; gap: 8px; align-items: center; margin-bottom: 8px; text-align: center; }
+.wege b { padding: 10px 8px; background: #fff; border-radius: 3px; border-bottom: 5px solid #f2dfae; }
+.wege .leer { border-bottom-color: #a9b3b8; }
+.wege .royal { border-bottom-color: #2f6bff; }
+.wege .pollen { border-bottom-color: var(--gelb); }
+.wege i { font-style: normal; font-weight: 700; }
+#wer .wege div button { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: #dcecf5; color: var(--tinte); }
+#wer .wege div button:hover { background: #fff; }
+.wege svg { width: 40px; height: 30px; flex: none; overflow: visible; }
+.wege .lang { transform: scale(1.35, 1.05) translateX(3px); margin-right: 12px; }
+.wege .dick { transform: scale(1.1, 1.3); filter: saturate(0.55) brightness(0.85); }
+#wer h3 { font-size: 20px; }
+.wege .zu { margin-top: 8px; }
+
+@media (max-width: 1450px) {
     .haken { flex-wrap: wrap; gap: 4px 12px; }
     #pult { gap: 16px; }
     .gruppe button { padding: 7px 8px; }
     .datum { min-width: 0; flex-direction: column; gap: 0; }
 }
-@media (max-width: 1000px) {
+@media (max-width: 1149px) {
     #pult { flex-wrap: wrap; gap: 8px 14px; left: 8px; right: 8px; bottom: 8px; padding: 9px; }
     .breit { order: 3; flex-basis: 100%; }
     #jahresband { display: none; }
     .datum { flex-direction: row; gap: 8px; }
     .gruppe { flex-wrap: wrap; }
-    #links, #rechts, #stoerungen { bottom: 215px; }
-    #untertitel { bottom: 222px; width: calc(100vw - 32px); }
+    #untertitel { width: calc(100vw - 32px); }
 }
 @media (max-width: 700px) {
-    header p { display: none; }
-    header { top: 8px; left: 8px; width: auto; padding: 4px 10px; }
+    header { padding: 5px 10px; }
     h1 { font-size: 20px; }
-    #links { top: 48px; left: 8px; width: calc(50vw - 12px); max-width: 256px; }
-    #rechts { top: 48px; right: 8px; width: calc(50vw - 12px); }
-    #links, #rechts, #stoerungen { bottom: 290px; }
-    #untertitel { bottom: 298px; font-size: 15px; }
+    #links { top: 8px; left: 8px; width: calc(50vw - 12px); max-width: 256px; }
+    #rechts { top: 8px; right: 8px; width: calc(50vw - 12px); }
+    #untertitel { font-size: 15px; }
     summary { font-size: 15px; padding: 7px 10px; }
-    #karte { position: fixed; left: 8px; right: 8px; bottom: 290px; }
+    #karte { position: fixed; left: 8px; right: 8px; bottom: calc(var(--pult, 110px) + 16px); }
     #jahr { white-space: normal; }
+    .einfach { font-size: 15px; }
+    .einfach #links { width: auto; right: 8px; max-width: none; bottom: auto; }
+    #bewohner { grid-template-columns: repeat(3, 1fr); gap: 5px; }
+    #bewohner button { display: block; padding: 6px 8px; border-left-width: 6px; }
+    #bewohner strong, #bewohner b { font-size: 14px; display: block; }
+    #bewohner small { display: none; }
+    .einfach .gruppe button { padding: 8px 9px; }
+    body:not(.einfach) #taten { grid-template-columns: repeat(2, 1fr); }
+    .einfach #untertitel { font-size: 16px; }
+    #leben-tafel { padding: 10px 12px; bottom: 8px; }
+    #leben-weg { font-size: 0; }
+    .erzaehlung { grid-template-columns: 1fr; gap: 6px; }
+    .erzaehlung > div:first-child { display: flex; align-items: baseline; gap: 12px; }
+    .erzaehlung h2 { font-size: 22px; }
+    #leben-text { font-size: 17px; min-height: 92px; }
+    .erzaehlung .gruppe { flex-direction: row; }
+    .maskottchen { width: 84px; height: 60px; }
+    .tasten { flex-direction: column; align-items: flex-start; gap: 6px; }
+    .wege div { grid-template-columns: 1fr 1fr; }
+    .wege i { display: none; }
+    #wer .wege div button { grid-column: 1 / -1; justify-content: center; }
 }

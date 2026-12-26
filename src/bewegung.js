@@ -10,6 +10,10 @@ const HOCH = new Vector3(0, 1, 0);
 const ABSTAND = 0.44;
 const HOFSTAAT = 9;
 const TANZENDE_MAX = 4;
+const KUGEL_BIENEN = 45;
+export const KUGELORT = new Vector3(14, 2.5, 0.7);
+// Ast des Apfelbaums, an dem ein ausgezogener Schwarm Rast macht
+export const SCHWARMAST = { x: 21.6, y: 6.6, z: -11 };
 
 const zwischen = (a, b) => a + Math.random() * (b - a);
 const aus = liste => liste[Math.floor(Math.random() * liste.length)];
@@ -25,6 +29,14 @@ const zielpunkt = new Vector3();
 const richtung = new Vector3();
 
 /** Bewegt die sichtbaren Körper. Alter, Aufgabe und Tod bestimmt allein das Modell. */
+/** Hält einen Punkt im Bereich, den diese Biene betreten darf. Laufziele müssen darin liegen, sonst kommt sie nie an. */
+const aufWabe = (k, p) => {
+    const rand = k.takt * 0.12;
+    p.x = Math.min(10.9 - rand, Math.max(-10.9 + rand, p.x));
+    p.y = Math.min(14.7 - rand, Math.max(2.6 + rand, p.y));
+    return p;
+};
+
 export class Schwarm
 {
     constructor()
@@ -32,6 +44,10 @@ export class Schwarm
         this.koerper = new Map();
         this.geister = [];
         this.zeit = 0;
+        this.nacht = false;
+        this.kugel = null;
+        // Um diesen Punkt der Wabe machen die Bienen Platz, damit man hineinsehen kann.
+        this.frei = null;
         this.hornissen = [0, 1, 2].map(i => ({ p: new Vector3(30, 12, i * 4), f: new Vector3(-1, 0, 0), u: HOCH.clone(), beute: null, i }));
     }
 
@@ -39,6 +55,7 @@ export class Schwarm
     {
         this.koerper.clear();
         this.geister = [];
+        this.kugel = this.frei = null;
         this.volk = volk;
         for (const b of volk.bienen) this.platziere(this.neuerKoerper(b));
     }
@@ -89,7 +106,15 @@ export class Schwarm
                 k.status = 'wird aus der Beute gedrängt';
                 k.treiber = this.naechste(k, b => b.aufgabe === 'bauen' || b.aufgabe === 'wache', 2);
             }
-            if (this.geister.length < 150) this.geister.push(k);
+            if (ursache === 'schwarm') {
+                const w = Math.random() * 6.3, h = Math.random(), r = Math.sqrt(Math.random()) * 0.85 * Math.sin(Math.PI * (0.15 + 0.8 * h));
+                k.kugel = null;
+                k.status = 'zieht mit dem Schwarm aus';
+                k.weg = [...(k.ort === 'wabe' ? hinaus() : []), punkt(zwischen(15, 22), zwischen(5, 11), zwischen(-6, 4), 'luft'),
+                    punkt(SCHWARMAST.x + Math.cos(w) * r, SCHWARMAST.y - h * 2.3, SCHWARMAST.z + Math.sin(w) * r, 'bluete')];
+                if (k.biene.kaste === 'koenigin') this.schwarmEnde = this.zeit + 42;
+            }
+            if (this.geister.length < 150 || ursache === 'schwarm') this.geister.push(k);
         }
         volk.abgaenge = [];
         for (const b of volk.bienen) {
@@ -103,13 +128,13 @@ export class Schwarm
     naechste(k, pruefung, anzahl)
     {
         return [...this.koerper.values()]
-            .filter(x => x.ort === 'wabe' && x.hof < 0 && !x.tanz && x.biene.kaste === 'arbeiterin' && pruefung(x.biene))
+            .filter(x => x.ort === 'wabe' && x.hof < 0 && !x.tanz && !x.biene.begleitet && !x.kugel && x.biene.kaste === 'arbeiterin' && pruefung(x.biene))
             .sort((a, b) => a.p.distanceToSquared(k.p) - b.p.distanceToSquared(k.p)).slice(0, anzahl);
     }
 
     geheZu(k, x, y, status, rest = zwischen(2, 5))
     {
-        k.weg = [...(k.ort === 'wabe' ? [] : hinein()), wabe(x, y)];
+        k.weg = [...(k.ort === 'wabe' ? [] : hinein()), aufWabe(k, wabe(x, y))];
         k.status = status;
         k.rest = rest;
         k.blick = null;
@@ -162,11 +187,67 @@ export class Schwarm
         this.geheZu(k, x, y, 'sucht auf der Wabe einen Platz zum Tanzen', 0);
     }
 
+    get flugzeit() { return this.volk.flugwetter && !this.nacht; }
+
+    /** Abends kommen alle heim, morgens wachen die Sammlerinnen nach und nach auf. */
+    setzeNacht(an)
+    {
+        this.nacht = an;
+        for (const k of this.koerper.values()) {
+            if (!an) { k.rest = Math.min(k.rest, zwischen(0, 6)); continue; }
+            if (k.ort === 'luft' || k.ort === 'bluete') {
+                if (k.biene.kaste === 'arbeiterin') this.flugHeim(k);
+                else { k.weg = [...anflug(), ...hinein()]; k.status = 'fliegt nach Hause'; }
+            } else if (k.phase === 'hin' || k.phase === 'tanz' || k.weg.some(w => w.ort === 'luft')) {
+                k.tanz = null;
+                k.phase = 'heim';
+                this.geheZu(k, TANZBODEN.x + zwischen(-3, 3), TANZBODEN.y + zwischen(-1.5, 3), 'sucht einen Schlafplatz', 0);
+            }
+        }
+    }
+
+    /** Viele Arbeiterinnen umschließen eine Hornisse und erhitzen sie. */
+    starteHitzekugel()
+    {
+        const h = this.hornissen.find(x => !x.tot);
+        if (!this.volk.stoerungen.hornisse || this.kugel || !h) return false;
+        this.kugel = { h, zeit: 0 };
+        const helfer = [...this.koerper.values()]
+            .filter(k => k.biene.kaste === 'arbeiterin' && !k.biene.begleitet && k.hof < 0 && k.ort !== 'luft' && k.ort !== 'bluete')
+            .sort((a, b) => a.p.distanceToSquared(KUGELORT) - b.p.distanceToSquared(KUGELORT)).slice(0, KUGEL_BIENEN);
+        helfer.forEach((k, i) => {
+            const y = 1 - 2 * (i + 0.5) / helfer.length, w = i * 2.39996, r = Math.sqrt(1 - y * y);
+            k.kugel = new Vector3(Math.cos(w) * r, y, Math.sin(w) * r);
+            k.weg = k.ort === 'wabe' ? hinaus() : [];
+            k.tanz = k.blick = null;
+            k.phase = 'heim';
+            k.eile = true;
+            k.status = 'heizt in der Hitzekugel mit ihren Flugmuskeln';
+        });
+        return true;
+    }
+
+    bewegeKugel(dt)
+    {
+        if (!this.kugel || (this.kugel.zeit += dt) < 22) return;
+        this.kugel.h.tot = true;
+        this.kugel = null;
+        for (const k of this.koerper.values()) {
+            if (!k.kugel) continue;
+            k.kugel = null;
+            k.eile = false;
+            k.ort = 'brett';
+            this.geheZu(k, TANZBODEN.x + zwischen(-3, 3), TANZBODEN.y + zwischen(-1.5, 3), 'ruht sich von der Hitzekugel aus');
+        }
+        if (this.hornissen.every(h => h.tot)) this.volk.beende('hornisse');
+    }
+
     get tanzende() { return [...this.koerper.values()].filter(k => k.tanz); }
 
     sammlerin(k)
     {
         const { volk } = this;
+        const { biene } = k;
         switch (k.phase) {
         case 'hin':
             k.phase = 'bluete';
@@ -177,7 +258,10 @@ export class Schwarm
             k.pollen = volk.tracht > 0.05 ? 1 : 0;
             return this.flugHeim(k);
         case 'zurueck':
-            if (k.pollen && volk.tracht > 0.2 && !k.tour && Math.random() < 0.3 && this.tanzende.length < TANZENDE_MAX) return this.tanze(k);
+            if (k.pollen && volk.tracht > 0.2 && !this.nacht && !k.tour && (k.biene.begleitet ? !k.hatGetanzt : Math.random() < 0.3 && this.tanzende.length < TANZENDE_MAX)) {
+                k.hatGetanzt = true;
+                return this.tanze(k);
+            }
             // Ohne Tanz geht es direkt zum Abladen.
         case 'tanz': {
             const getanzt = k.tanz;
@@ -192,6 +276,8 @@ export class Schwarm
             k.phase = 'heim';
             k.pollen = 0;
         }
+        if (this.nacht) return this.geheZu(k, TANZBODEN.x + zwischen(-4.5, 3), TANZBODEN.y + zwischen(-1.6, 3.5), 'schläft', zwischen(15, 40));
+        if (biene.begleitet && this.flugzeit) return this.fliegtAus(k);
         const lust = volk.flugwetter ? Math.max(0.08, 0.3 + 0.6 * volk.tracht) * (volk.stoerungen.hornisse ? 0.25 : 1) * (volk.tracht > 0.05 ? 1 : 0.2) : 0;
         if (Math.random() < lust * 0.55) return this.fliegtAus(k);
         const taenzerin = aus(this.tanzende.filter(t => t.tanz.laeuft));
@@ -208,7 +294,7 @@ export class Schwarm
 
     drohn(k)
     {
-        const wurf = Math.random();
+        const wurf = this.nacht ? 1 : Math.random();
         if (this.volk.flugwetter && this.volk.tag > 115 && wurf < 0.3) return this.rundflug(k, 'sucht auf dem Hochzeitsflug nach Königinnen');
         if (wurf < 0.65) {
             const [amme] = this.naechste(k, b => b.aufgabe === 'ammen', 1);
@@ -221,21 +307,21 @@ export class Schwarm
                 return;
             }
         }
-        this.geheZu(k, DROHNENPLATZ.x + zwischen(-2.6, 2.6), DROHNENPLATZ.y + zwischen(-3, 3), 'ruht und wartet auf den Hochzeitsflug', zwischen(4, 10));
+        this.geheZu(k, DROHNENPLATZ.x + zwischen(-2.6, 2.6), DROHNENPLATZ.y + zwischen(-3, 3), this.nacht ? 'schläft' : 'ruht und wartet auf den Hochzeitsflug', this.nacht ? zwischen(15, 40) : zwischen(4, 10));
     }
 
     koenigin(k)
     {
         const { volk } = this;
         if (volk.notzucht) {
-            if (!volk.notzucht.begattet && volk.notzucht.tage > 18 && volk.flugwetter) return this.rundflug(k, 'ist auf Hochzeitsflug');
+            if (!volk.notzucht.begattet && volk.notzucht.tage > 18 && this.flugzeit) return this.rundflug(k, 'ist auf Hochzeitsflug');
             const z = aus(BRUTZONE);
-            return this.geheZu(k, z.x, z.y, volk.notzucht.begattet ? 'ist begattet und legt bald Eier' : 'reift heran und ist noch unbegattet');
+            return this.geheZu(k, z.x, z.y, volk.notzucht.begattet ? 'legt bald ihre ersten Eier' : 'wächst heran und wartet auf ihren Hochzeitsflug');
         }
         const zelle = ZELLEN[volk.letzteZelle];
         const legt = zelle && volk.statistik().ei > 0;
         const z = legt ? zelle : aus(BRUTZONE.slice(0, 200));
-        this.geheZu(k, z.x, z.y, legt ? 'legt Eier und verströmt Pheromone' : 'pausiert mit der Eiablage', 2.2);
+        this.geheZu(k, z.x, z.y, legt ? 'legt Eier und verströmt ihren Duft' : 'pausiert mit der Eiablage', 2.2);
     }
 
     /** Entscheidet, was eine Biene tut, sobald Weg und Verweildauer abgelaufen sind. */
@@ -310,7 +396,7 @@ export class Schwarm
             // Beim Landen richtet sich der Körper waagerecht aus.
             this.drehe(k, richtung.set(k.v.x, k.v.y * (strecke < 1.5 ? 0.15 : 0.6), k.v.z), HOCH, dt, 5);
         } else {
-            const tempo = k.biene.kaste === 'koenigin' ? 0.7 : k.ursache || k.eile ? 1.7 : 1.15;
+            const tempo = k.biene.kaste === 'koenigin' ? 0.7 : k.biene.begleitet ? 2.6 : k.ursache || k.eile ? 1.7 : 1.15;
             richtung.subVectors(zielpunkt, k.p);
             k.p.addScaledVector(richtung, Math.min(1, tempo * dt / Math.max(strecke, 0.001)));
             k.lauf = 1;
@@ -352,7 +438,8 @@ export class Schwarm
                 this.traubenplatz(k, platz++, volk.arbeiterinnen, dt);
             } else if (volk.kalt && !k.weg.length && k.ort !== 'wabe') {
                 if (k.ort === 'bluete') this.flugHeim(k); else this.geheZu(k, BRUTMITTE.x, BRUTMITTE.y, 'sucht die Wintertraube');
-            } else if (k.hof >= 0) this.umringe(k, koenigin, dt);
+            } else if (k.kugel && !k.weg.length) this.heize(k, dt);
+            else if (k.hof >= 0) this.umringe(k, koenigin, dt);
             else if (k.weg.length) this.folge(k, dt);
             else if (k.tanz) this.tanzschritt(k, dt);
             else {
@@ -361,8 +448,24 @@ export class Schwarm
             }
         }
         if (!volk.kalt) this.halteAbstand(dt);
+        this.bewegeKugel(dt);
         this.bewegeGeister(dt);
         this.bewegeHornissen(dt);
+    }
+
+    heize(k, dt)
+    {
+        const { h } = this.kugel;
+        // Die Bienen warten auf dem Brett, bis die Hornisse nah genug ist.
+        const nah = h.p.distanceTo(KUGELORT) < 0.5;
+        zielpunkt.copy(k.kugel).multiplyScalar(nah ? 0.62 : 1.3).add(KUGELORT);
+        if (!nah) zielpunkt.y = BODEN;
+        k.p.lerp(zielpunkt, Math.min(1, dt * 3));
+        k.p.x += Math.sin(this.zeit * 45 + k.takt) * 0.012;
+        k.lauf = 0.5;
+        k.flug = 0;
+        k.ort = 'brett';
+        this.drehe(k, new Vector3(-k.kugel.z, 0.2, k.kugel.x), nah ? k.kugel : HOCH, dt, 6);
     }
 
     tanzschritt(k, dt)
@@ -433,6 +536,10 @@ export class Schwarm
         }
         const druck = Math.min(1, dt * 5);
         for (const [k, s] of auf) {
+            if (this.frei && k.biene.kaste !== 'koenigin' && !k.biene.begleitet) {
+                const x = k.p.x - this.frei.x, y = k.p.y - this.frei.y, d = Math.hypot(x, y) || 1;
+                if (d < 1) { k.p.x += x / d * dt * 2.5; k.p.y += (y / d + 0.1) * dt * 2.5; }
+            }
             if (k.hof >= 0 || k.biene.kaste === 'koenigin') continue;
             for (let dx = -1; dx <= 1; dx++) for (let dy = -1; dy <= 1; dy++) {
                 for (const n of raster.get(s + dx * 1000 + dy) ?? []) {
@@ -446,9 +553,7 @@ export class Schwarm
                 }
             }
             // Jede hält etwas anderen Randabstand, sonst stehen sie an der Kante in Reih und Glied.
-            const rand = k.takt * 0.12;
-            k.p.x = Math.min(10.9 - rand, Math.max(-10.9 + rand, k.p.x));
-            k.p.y = Math.min(14.7 - rand, Math.max(2.6 + rand, k.p.y));
+            aufWabe(k, k.p);
         }
     }
 
@@ -469,9 +574,22 @@ export class Schwarm
                 continue;
             }
             g.zeit += dt;
+            if (g.ursache === 'schwarm') {
+                if (g.fort) { g.gross = 0; continue; }
+                if (this.zeit > this.schwarmEnde) {
+                    g.fort = true;
+                    g.status = 'fliegt zum neuen Zuhause';
+                    g.weg = [punkt(zwischen(10, 24), zwischen(13, 18), zwischen(-30, -22), 'luft'), punkt(zwischen(-75, -60), zwischen(30, 40), -130, 'luft')];
+                    continue;
+                }
+                g.flug = Math.max(0, g.flug - dt * 4);
+                g.lauf = 0.3;
+                this.drehe(g, new Vector3(Math.sin(g.takt) * 0.6, 1, Math.cos(g.takt) * 0.6), new Vector3(g.p.x - SCHWARMAST.x, 0.05, g.p.z - SCHWARMAST.z).normalize(), dt, 4);
+                continue;
+            }
             const draussen = g.p.x > 12.2;
             if (g.ursache === 'hornisse' && draussen && g.p.x < 24) {
-                g.jaeger ??= this.hornissen.find(h => !h.beute) ?? this.hornissen[0];
+                g.jaeger ??= this.hornissen.find(h => !h.beute && !h.tot && this.kugel?.h !== h) ?? this.hornissen[2];
                 if (g.zeit < 2.5 && g.jaeger.p.distanceTo(g.p) > 0.7) g.jaeger.beute = g;
                 else { g.p.copy(g.jaeger.p).y -= 0.35; g.zeit = Math.max(g.zeit, 2.5); g.jaeger.beute = null; }
             } else {
@@ -490,11 +608,14 @@ export class Schwarm
 
     bewegeHornissen(dt)
     {
-        const da = this.volk.stoerungen.hornisse;
+        const da = this.volk.stoerungen.hornisse && !this.nacht;
         for (const h of this.hornissen) {
             if (h.beute && !this.geister.includes(h.beute)) h.beute = null;
             const t = this.zeit * 0.6 + h.i * 2.1;
-            if (h.beute) zielpunkt.copy(h.beute.p);
+            if (!da && h.tot) { h.tot = false; h.p.set(60, 25, -30); }
+            if (h.tot) { h.p.y = Math.max(0.25, h.p.y - dt * 4); h.p.x = Math.min(16.2, h.p.x + dt * 1.5); continue; }
+            if (this.kugel?.h === h) zielpunkt.copy(KUGELORT);
+            else if (h.beute) zielpunkt.copy(h.beute.p);
             else if (da) zielpunkt.set(17.6 + Math.sin(t) * 1.2 + h.i * 0.8, 3 + Math.sin(t * 1.7) * 0.7 + h.i * 0.6, (h.i - 1) * 2.6 + Math.cos(t * 1.3) + 0.6);
             else zielpunkt.set(60, 25, -30 + h.i * 5);
             richtung.subVectors(zielpunkt, h.p);
@@ -507,7 +628,7 @@ export class Schwarm
     starteTour()
     {
         const { volk } = this;
-        if (!volk.flugwetter || volk.tracht <= 0.2 || volk.stoerungen.hornisse) return null;
+        if (!this.flugzeit || volk.tracht <= 0.2 || volk.stoerungen.hornisse) return null;
         const [k] = [...this.koerper.values()].filter(x => x.biene.aufgabe === 'sammeln' && x.ort === 'wabe' && x.biene.rest > 3)
             .sort((a, b) => a.p.distanceTo(TANZBODEN_V) - b.p.distanceTo(TANZBODEN_V));
         if (!k) return null;

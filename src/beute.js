@@ -89,6 +89,7 @@ export class Beute
 
         this.bauWabe(szene);
         this.bauInhalt(szene);
+        this.bauPuppe(szene);
         this.weisel = [0, 1, 2, 3].map(() => {
             const g = new THREE.LatheGeometry([[0.02, -0.85], [0.17, -0.8], [0.23, -0.55], [0.27, -0.25], [0.3, 0], [0.12, 0.16], [0, 0.2]].map(p => new THREE.Vector2(...p)), 12);
             const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ color: '#d59a4e', roughness: 0.9 }));
@@ -134,6 +135,29 @@ export class Beute
         this.eigen = ZELLEN.map(() => Math.random());
     }
 
+    /** Die begleitete Puppe ist ohne Deckel zu sehen, mit dem Kopf zum Betrachter. */
+    bauPuppe(szene)
+    {
+        const kugel = (r, x, y, z, stoff, parent) => {
+            const m = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), stoff);
+            m.scale.set(...r);
+            m.position.set(x, y, z);
+            parent.add(m);
+        };
+        this.puppe = new THREE.Group();
+        this.haut = new THREE.MeshStandardMaterial({ roughness: 0.35, emissive: '#3a342a' });
+        this.augen = new THREE.MeshStandardMaterial({ roughness: 0.2 });
+        kugel([0.17, 0.17, 0.16], 0, 0, -0.26, this.haut, this.puppe);
+        kugel([0.13, 0.12, 0.11], 0, 0.02, -0.07, this.haut, this.puppe);
+        for (const s of [-1, 1]) {
+            kugel([0.045, 0.07, 0.05], s * 0.095, 0.04, -0.03, this.augen, this.puppe);
+            kugel([0.012, 0.07, 0.014], s * 0.035, -0.045, 0.035, this.haut, this.puppe);
+            for (const y of [-0.13, -0.17]) kugel([0.06, 0.018, 0.02], s * 0.07, y, -0.09, this.haut, this.puppe);
+        }
+        this.puppe.visible = false;
+        szene.add(this.puppe);
+    }
+
     zelle(nr, z, hoehe, farbe, streuung = 0.06)
     {
         const { x, y } = ZELLEN[nr];
@@ -158,9 +182,19 @@ export class Beute
         POLLENZONE.slice(0, pollen).forEach(z => this.zelle(z.nr, -0.22, 0.2, POLLENFARBEN[Math.floor(this.eigen[z.nr] * POLLENFARBEN.length)]));
 
         let larven = 0, eier = 0;
+        this.puppe.visible = false;
         for (const b of volk.brut) {
             const stadium = brutstadium(b);
             const { x, y } = ZELLEN[b.zelle];
+            if (stadium === 'puppe' && b.begleitet) {
+                // Erst färben sich die Augen, dann der ganze Körper.
+                const reif = (b.alter - 9) / 12;
+                this.puppe.visible = true;
+                this.puppe.position.set(x, y, 0);
+                this.haut.color.set('#fff8e6').lerp(c.set('#b9782c'), Math.max(0, reif * 1.8 - 0.8));
+                this.augen.color.set('#ffe6dc').lerp(c.set('#3a1030'), Math.min(1, reif * 1.7));
+                continue;
+            }
             if (stadium === 'puppe') {
                 // Drohnenbrut wölbt sich deutlich höher.
                 this.zelle(b.zelle, -0.04, b.kaste === 'drohn' ? 0.95 : 0.4, b.kaste === 'drohn' ? '#c99a5b' : '#bd8443');
@@ -171,12 +205,17 @@ export class Beute
             lage.rotation.set(ei ? 1.1 : 0, 0, this.eigen[b.zelle] * 6.3);
             lage.scale.setScalar(ei ? 1 : 0.5 + (b.alter - 3) / 6 * 0.75);
             lage.updateMatrix();
-            if (ei) this.eier.setMatrixAt(eier++, lage.matrix); else this.larven.setMatrixAt(larven++, lage.matrix);
+            if (ei) this.eier.setMatrixAt(eier++, lage.matrix); else {
+                // Kalkbrut: erkrankte Larven werden hart und grau wie Kreide.
+                this.larven.setColorAt(larven, c.set(volk.stoerungen.krankheit && !b.begleitet && this.eigen[b.zelle] < 0.35 ? '#77786a' : '#ffffff'));
+                this.larven.setMatrixAt(larven++, lage.matrix);
+            }
         }
         this.eier.count = eier;
         this.larven.count = larven;
         for (const m of [this.fuellung, this.eier, this.larven]) m.instanceMatrix.needsUpdate = true;
         this.fuellung.instanceColor.needsUpdate = true;
+        if (this.larven.instanceColor) this.larven.instanceColor.needsUpdate = true;
 
         const n = volk.notzucht;
         this.weisel.forEach((m, i) => {

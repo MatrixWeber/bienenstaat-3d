@@ -7,16 +7,28 @@
     <title>Bienenstaat 3D – Die Hierarchie des Stocks</title>
     <link rel="icon" href="data:,">
 </head>
-<body>
+<body class="einfach">
     <canvas id="szene" aria-label="3D-Ansicht des Bienenvolks. Alle Gruppen sind auch über die Liste „Das Volk“ erreichbar."></canvas>
 
-    <header>
-        <h1>Bienenstaat 3D</h1>
-        <p>Die Hierarchie des Stocks</p>
-    </header>
+    <svg width="0" height="0" aria-hidden="true" class="vorlage">
+        <symbol id="biene" viewBox="-2 -8 104 76">
+            <ellipse cx="44" cy="18" rx="13" ry="20" transform="rotate(-28 44 18)" fill="#e4f3f7" stroke="#1c1a17" stroke-width="3"/>
+            <ellipse cx="60" cy="17" rx="12" ry="19" transform="rotate(14 60 17)" fill="#e4f3f7" stroke="#1c1a17" stroke-width="3"/>
+            <ellipse cx="42" cy="44" rx="36" ry="21" fill="#f3b61f" stroke="#1c1a17" stroke-width="3"/>
+            <path d="M22 28v32M37 24v40M52 25v38" stroke="#1c1a17" stroke-width="7"/>
+            <circle cx="78" cy="43" r="17" fill="#f3b61f" stroke="#1c1a17" stroke-width="3"/>
+            <path d="M80 27q4-12 12-13M86 29q6-8 12-6" fill="none" stroke="#1c1a17" stroke-width="3" stroke-linecap="round"/>
+            <path d="M80 51q5 3 9-1" fill="none" stroke="#1c1a17" stroke-width="3" stroke-linecap="round"/>
+        </symbol>
+    </svg>
 
     <aside id="links">
-        <details class="brett blau" id="volk" open>
+        <header>
+            <h1>Bienenstaat 3D</h1>
+            <button id="ansicht" type="button">Mehr zeigen</button>
+        </header>
+        <section id="bewohner" class="nur-einfach" aria-label="Wer wohnt hier? Klick, um eine Biene zu sehen"></section>
+        <details class="brett blau profi" id="volk" open>
             <summary>Das Volk</summary>
             <p class="gesamt"><output id="gesamt"></output><span>Bienen</span></p>
             <p class="klein">Jede sichtbare steht für etwa 50 echte.</p>
@@ -29,7 +41,7 @@
             <svg id="kurve" viewBox="0 0 240 64" preserveAspectRatio="none" role="img" aria-label="Verlauf von Bienenzahl, Brut und Honig"></svg>
             <p class="legende"><i style="--f:#fff"></i>Bienen <i style="--f:#ff9d5c"></i>Brut <i style="--f:#ffd21f"></i>Honig</p>
         </details>
-        <details class="brett blau" id="ereignisse" open>
+        <details class="brett blau profi" id="ereignisse" open>
             <summary>Ereignisse</summary>
             <ol id="log" aria-live="polite" aria-relevant="additions"></ol>
         </details>
@@ -37,12 +49,17 @@
 
     <aside id="rechts">
         <section id="karte" class="brett kalk" aria-label="Angeklickte Biene" hidden></section>
-        <details class="brett kalk" id="wissen" open>
+        <details class="brett kalk profi" id="wissen" open>
             <summary>So funktioniert der Bienenstaat</summary>
             <div class="text">
                 <details name="wissen" open>
                     <summary>Wer hat das Sagen?</summary>
                 <p><strong>Niemand.</strong> Die Königin befiehlt nicht. Sie legt Eier, und ihr Duft zeigt dem Volk: „Ich bin da.“ Was zu tun ist, entscheidet jede Arbeiterin nach Alter und Bedarf. Zusammen ergibt das Ordnung ohne Chefin.</p>
+                </details>
+                <details name="wissen">
+                    <summary>Wer ernennt die Bienen?</summary>
+                <p><strong>Niemand.</strong> Ob Königin oder Arbeiterin, entscheidet das <strong>Futter</strong> der Larve: Alle bekommen anfangs Futtersaft, künftige Königinnen aber durchgehend Gelée royale. Welche Larven das sind, regeln die Arbeiterinnen gemeinsam.</p>
+                <p>Aus unbefruchteten Eiern werden Drohnen. Die Aufgabe einer Arbeiterin folgt aus Alter, Bedarf und Duftsignalen.</p>
                 </details>
                 <details name="wissen">
                     <summary>Drei Kasten</summary>
@@ -68,8 +85,10 @@
                     <li>Die Blumenfelder liegen viel näher als in Wirklichkeit.</li>
                     <li>Königinnenduft ist unsichtbar und wird vor allem durch Berührung weitergegeben.</li>
                     <li>Drohnen sind streng genommen keine Kaste, sondern die Männchen. Paarungspartner kommen meist aus anderen Völkern.</li>
-                    <li>Es fehlen: Tag und Nacht, Schwärmen, Krankheiten und die <strong>Varroamilbe</strong>, die größte Gefahr für echte Völker bei uns.</li>
-                    <li>Die „Hitzekugel“ gegen Hornissen beherrscht vor allem die Östliche Honigbiene, deshalb fehlt sie hier.</li>
+                    <li>Tag und Nacht schaltest du selbst um. Nachts steht die Volkszeit.</li>
+                    <li>Einen Schwarm löst du hier per Knopf aus. In Wirklichkeit bereitet das Volk ihn etwa zwei Wochen lang vor.</li>
+                    <li>Milben vermehren sich gleichmäßig, Kalkbrut dauert immer 14 Tage.</li>
+                    <li>Die Hitzekugel beherrscht vor allem die Östliche Honigbiene.</li>
                 </ul>
                 </details>
             </div>
@@ -78,22 +97,38 @@
 
     <p id="untertitel" role="status" hidden></p>
 
+    <section id="leben-tafel" class="brett kalk" aria-label="Ein Bienenleben" hidden>
+        <ol id="leben-weg"></ol>
+        <div class="erzaehlung">
+            <div><h2 id="leben-titel"></h2><span id="leben-tag"></span></div>
+            <p id="leben-text" aria-live="polite"></p>
+            <div class="gruppe">
+                <button id="leben-pause" type="button">Pause</button>
+                <button id="leben-weiter" type="button">Nächster Abschnitt</button>
+                <button id="leben-schluss" type="button">Beenden</button>
+            </div>
+        </div>
+    </section>
+
     <section id="pult" class="brett gelb" aria-label="Steuerung">
-        <div class="block">
+        <div class="block profi">
             <div class="datum"><output id="datum"></output><small id="jahr"></small></div>
             <div class="gruppe" id="tempo" role="group" aria-label="Geschwindigkeit"></div>
         </div>
         <div class="block breit">
-            <div id="jahresband" aria-hidden="true"><i id="zeiger"></i></div>
-            <div class="gruppe" id="spruenge" role="group" aria-label="Im Jahr springen"></div>
+            <div id="jahresband" class="profi" aria-hidden="true"><i id="zeiger"></i></div>
+            <div class="gruppe" id="spruenge" role="group" aria-label="Jahreszeit wählen"></div>
         </div>
         <div class="block">
-            <div class="gruppe">
+            <div class="gruppe" id="taten">
+                <button id="leben-knopf" type="button" class="blau">Ein Bienenleben</button>
                 <button id="tour" type="button">Sammlerin begleiten</button>
-                <button id="uebersicht" type="button">Übersicht</button>
-                <button id="stoerknopf" type="button" class="rot" popovertarget="stoerungen">Störungen</button>
+                <button id="wer-knopf" type="button">Wer bestimmt hier?</button>
+                <button id="stoerknopf" type="button" class="rot" popovertarget="stoerungen">Was passiert, wenn …?</button>
+                <button id="nacht" type="button" aria-pressed="false">Nacht machen</button>
+                <button id="uebersicht" type="button">Alles sehen</button>
             </div>
-            <div class="haken">
+            <div class="haken profi">
                 <label><input type="checkbox" id="z-farben" checked> Aufgabenfarben</label>
                 <label><input type="checkbox" id="z-duft" checked> Königinnenduft</label>
                 <label><input type="checkbox" id="z-tanz"> Tanzwinkel</label>
@@ -104,25 +139,39 @@
     <div id="stoerungen" popover class="brett rot">
         <h2>Was passiert, wenn …?</h2>
         <div id="stoerliste"></div>
-        <button id="fuettern" type="button">Zuckerwasser füttern <small>+3 kg Vorrat</small></button>
+        <button id="fuettern" type="button">Den Bienen Zuckerwasser geben</button>
     </div>
 
     <dialog id="start" class="brett kalk" aria-labelledby="start-titel">
-        <h2 id="start-titel">Willkommen im Bienenstaat</h2>
-        <p>Es ist Frühsommer. Vor dir liegt ein aufgeschnittener Bienenstock mit rund 30.000 Bienen, und keine von ihnen gibt Befehle.</p>
-        <ul>
-            <li><strong>Klick auf eine Biene</strong> und erfahre, wie alt sie ist und was sie gerade tut.</li>
-            <li><strong>Klick auf eine Gruppe</strong> links, und die Kamera sucht dir eine passende Biene.</li>
-            <li><strong>Ziehen</strong> dreht die Ansicht, <strong>Scrollen</strong> zoomt.</li>
-            <li><strong>Begleite eine Sammlerin</strong> vom Tanz bis zur Blüte.</li>
-        </ul>
-        <form method="dialog"><button id="los" autofocus>Umsehen</button><button value="tour">Sammlerin begleiten</button></form>
-        <p class="klein">Vereinfachtes Lernmodell, keine Vorhersage für echte Völker.</p>
+        <svg class="maskottchen" aria-hidden="true"><use href="#biene"/></svg>
+        <h2 id="start-titel">Hallo im Bienenstock!</h2>
+        <p>Hier wohnen etwa 30.000 Bienen. Klick eine an und schau, was sie gerade macht.</p>
+        <p class="tasten"><span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span> Mit den Pfeiltasten bewegst du dich. Mit der Maus drehst du, mit dem Mausrad gehst du näher heran.</p>
+        <form method="dialog"><button value="leben" autofocus>Ein Bienenleben ansehen</button><button id="los" value="">Selbst entdecken</button></form>
+    </dialog>
+    <dialog id="wer" class="brett kalk" aria-labelledby="wer-titel">
+        <h2 id="wer-titel">Wer bestimmt hier?</h2>
+        <p class="gross"><strong>Niemand!</strong> Auch die Königin gibt keine Befehle. Schon Ei und Futter entscheiden, was aus einer Biene wird:</p>
+        <form method="dialog" class="wege">
+            <div><b>Befruchtetes Ei</b><i>+</i><b class="royal">nur Königinnenfutter</b><i>=</i><button value="koenigin"><svg class="lang" aria-hidden="true"><use href="#biene"/></svg>Königin</button></div>
+            <div><b>Befruchtetes Ei</b><i>+</i><b class="pollen">erst Futtersaft, dann Pollen und Honig</b><i>=</i><button value="arbeiterin"><svg aria-hidden="true"><use href="#biene"/></svg>Arbeiterin</button></div>
+            <div><b class="leer">Unbefruchtetes Ei</b><i>+</i><b class="pollen">erst Futtersaft, dann Pollen und Honig</b><i>=</i><button value="drohn"><svg class="dick" aria-hidden="true"><use href="#biene"/></svg>Drohn</button></div>
+            <h3>Und wer verteilt die Arbeit?</h3>
+            <p>Auch niemand. Jede Arbeiterin wechselt ihre Aufgabe, wenn sie älter wird. Außerdem riecht und fühlt sie, was fehlt. Haben die Larven Hunger, wird gefüttert. Fehlen Sammlerinnen, fliegen jüngere früher los.</p>
+            <button value="" class="zu" autofocus>Alles klar</button>
+        </form>
+    </dialog>
+    <dialog id="lebensende" class="brett kalk" aria-labelledby="lebensende-titel">
+        <h2 id="lebensende-titel">Das war Binas Leben</h2>
+        <p class="gross">Vom Ei bis zum letzten Flug waren es <strong><output id="lebensende-tage"></output> Tage</strong>.</p>
+        <p>Sie hat geputzt, gefüttert, gebaut, aufgepasst und gesammelt. Allein schafft eine Biene in ihrem ganzen Leben weniger als einen Teelöffel Honig. Zusammen schaffen sie viele Gläser voll.</p>
+        <p>Und im Stock schlüpft schon die nächste Biene.</p>
+        <form method="dialog"><button value="" autofocus>Weiter umsehen</button><button value="nochmal">Noch einmal</button></form>
     </dialog>
     <dialog id="ende" class="brett kalk" aria-labelledby="ende-titel">
-        <h2 id="ende-titel">Das Volk ist zusammengebrochen</h2>
+        <h2 id="ende-titel">Dieses Volk hat es nicht geschafft</h2>
         <p id="ende-text"></p>
-        <form method="dialog"><button autofocus>Neues Volk im Frühsommer</button></form>
+        <form method="dialog"><button autofocus>Neues Volk ansehen</button></form>
     </dialog>
     <script type="module" src="/src/main.js"></script>
 </body>

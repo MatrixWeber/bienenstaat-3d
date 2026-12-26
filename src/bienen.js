@@ -43,9 +43,9 @@ function stab(von, bis, dicke)
 
 // Maße für eine Körperlänge von etwa 1, danach skaliert.
 const GESTALTEN = {
-    arbeiterin: { groesse: 0.64, hinten: [0.15, 0.145, 0.29], brust: 0.155, kopf: [0.115, 0.11, 0.08], auge: [0.035, 0.07, 0.05], augeX: 0.095, baender: 5, hell: '#e39a2d', dunkel: '#33200f', pelz: '#c79a52', fluegel: 0.5 },
-    drohn: { groesse: 0.86, hinten: [0.205, 0.185, 0.29], brust: 0.2, kopf: [0.15, 0.14, 0.09], auge: [0.08, 0.115, 0.08], augeX: 0.075, baender: 4, hell: '#a8702a', dunkel: '#1d130b', pelz: '#8a6c3f', fluegel: 0.6 },
-    koenigin: { groesse: 1.12, hinten: [0.13, 0.13, 0.42], brust: 0.135, kopf: [0.095, 0.095, 0.075], auge: [0.03, 0.055, 0.045], augeX: 0.08, baender: 5, hell: '#c96f1e', dunkel: '#6a3512', pelz: '#7d5427', fluegel: 0.38 },
+    arbeiterin: { groesse: 0.64, hinten: [0.15, 0.145, 0.29], brust: 0.155, kopf: [0.13, 0.125, 0.105], auge: [0.055, 0.082, 0.065], augeX: 0.095, baender: 5, hell: '#f2a92b', dunkel: '#2e1b0c', pelz: '#e0ac5a', fluegel: 0.5 },
+    drohn: { groesse: 0.86, hinten: [0.205, 0.185, 0.29], brust: 0.2, kopf: [0.155, 0.145, 0.11], auge: [0.08, 0.115, 0.08], augeX: 0.075, baender: 4, hell: '#a8702a', dunkel: '#1d130b', pelz: '#8a6c3f', fluegel: 0.6 },
+    koenigin: { groesse: 1.12, hinten: [0.13, 0.13, 0.42], brust: 0.135, kopf: [0.112, 0.11, 0.095], auge: [0.044, 0.07, 0.056], augeX: 0.08, baender: 5, hell: '#c96f1e', dunkel: '#6a3512', pelz: '#7d5427', fluegel: 0.38 },
 };
 
 function koerperform(g, istKoenigin)
@@ -58,12 +58,14 @@ function koerperform(g, istKoenigin)
             return s < -0.8 ? g.dunkel : Math.sin((s + 1) * Math.PI * g.baender) > -0.1 ? g.hell : g.dunkel;
         }),
         teil(kugel(g.brust, g.brust * 0.95, g.brust, 0, 0.215, 0.08), g.pelz, { art: istKoenigin ? 0 : MARKE }),
-        teil(kugel(...g.kopf, 0, 0.19, 0.08 + g.brust + g.kopf[2] * 0.75, 10, 7), '#3a2818'),
+        teil(kugel(...g.kopf, 0, 0.19, 0.08 + g.brust + g.kopf[2] * 0.75, 10, 7), '#5a3c20'),
     ];
     if (istKoenigin) teile.push(teil(new THREE.CylinderGeometry(0.085, 0.085, 0.02, 16).translate(0, 0.215 + g.brust * 0.95, 0.08), FARBEN.koenigin));
     const vorn = 0.08 + g.brust + g.kopf[2];
     for (const s of [-1, 1]) {
-        teile.push(teil(kugel(...g.auge, s * g.augeX, 0.205, vorn - 0.01, 6, 5), '#120d0b'));
+        teile.push(teil(kugel(...g.auge, s * g.augeX, 0.205, vorn - 0.01, 8, 6), '#120d0b'));
+        // Glanzpunkt, macht den Blick lebendig
+        teile.push(teil(kugel(0.017, 0.02, 0.014, s * (g.augeX + g.auge[0] * 0.45), 0.205 + g.auge[1] * 0.45, vorn + g.auge[2] * 0.66, 5, 4), '#ffffff'));
         teile.push(teil(stab([s * 0.04, 0.22, vorn + 0.04], [s * 0.1, 0.27, vorn + 0.14], 0.012), '#1b120c'));
         teile.push(teil(stab([s * 0.1, 0.27, vorn + 0.14], [s * 0.13, 0.17, vorn + 0.22], 0.012), '#1b120c'));
         for (let i = 0; i < 3; i++) {
@@ -222,7 +224,8 @@ export function lage(k, ziel)
     if (k.flug > 0.5) { vorn.copy(k.f); }
     oben.crossVectors(vorn, rechts);
     ziel.makeBasis(rechts, oben, vorn).setPosition(k.p);
-    if (k.gross !== undefined && k.gross !== 1) ziel.scale(vorn.setScalar(Math.max(k.gross, 0.001)));
+    const gross = (k.gross ?? 1) * (k.biene?.begleitet ? 1.3 : 1);
+    if (gross !== 1) ziel.scale(vorn.setScalar(Math.max(gross, 0.001)));
     return ziel;
 }
 
@@ -235,15 +238,32 @@ export class Bienenbild
             drohn: new Gruppe(szene, GESTALTEN.drohn, 'drohn', 60),
             koenigin: new Gruppe(szene, GESTALTEN.koenigin, 'koenigin', 2),
         };
+        // Varroamilben sitzen als rotbraune Schildchen auf befallenen Bienen.
+        this.milben = new THREE.InstancedMesh(kugel(0.055, 0.025, 0.04, 0.055, 0.235, 0.01), new THREE.MeshStandardMaterial({ color: '#8a1f0c', roughness: 0.25 }), 700);
+        this.milben.frustumCulled = false;
+        szene.add(this.milben);
+        // Schleife als Erkennungszeichen der begleiteten Biene
+        const seite = s => new THREE.ConeGeometry(0.075, 0.15, 10).scale(1, 1, 0.55).rotateZ(s * Math.PI / 2).translate(s * 0.085, 0.24, 0.13);
+        this.schleife = new THREE.Mesh(mergeGeometries([seite(1), seite(-1), kugel(0.034, 0.036, 0.034, 0, 0.24, 0.13)]), new THREE.MeshStandardMaterial({ color: '#e8203a', roughness: 0.5, emissive: '#5a0010' }));
+        this.schleife.matrixAutoUpdate = false;
+        szene.add(this.schleife);
     }
 
     zeichne(schwarm)
     {
         uniforms.uZeit.value = schwarm.zeit % 1000;
+        let milben = 0;
+        this.schleife.visible = false;
         for (const liste of [schwarm.koerper.values(), schwarm.geister]) {
-            for (const k of liste) this.gruppen[k.biene.kaste].fuege(k, MARKEN[k.biene.aufgabe ?? k.biene.kaste]);
+            for (const k of liste) {
+                this.gruppen[k.biene.kaste].fuege(k, MARKEN[k.biene.aufgabe ?? k.biene.kaste]);
+                if (k.biene.begleitet) { this.schleife.visible = true; lage(k, this.schleife.matrix); }
+                if (k.biene.milbe && milben < 700) this.milben.setMatrixAt(milben++, lage(k, matrix));
+            }
         }
         for (const g of Object.values(this.gruppen)) g.fertig();
+        this.milben.count = milben;
+        this.milben.instanceMatrix.needsUpdate = true;
     }
 }
 

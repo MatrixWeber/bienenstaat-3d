@@ -7,9 +7,12 @@ export const POLLEN_MAX = 2;
 
 export const AUFGABEN = ['putzen', 'ammen', 'bauen', 'wache', 'sammeln', 'winter'];
 export const STOERUNGEN = {
-    hornisse: { name: 'Hornissen-Angriff', tage: 10 },
-    trachtmangel: { name: 'Trachtmangel', tage: 21 },
-    pestizid: { name: 'Pestizide', tage: 7 },
+    hornisse: { name: 'Hornissen', tage: 10 },
+    trachtmangel: { name: 'Nichts blüht', tage: 21 },
+    pestizid: { name: 'Gift auf der Wiese', tage: 7 },
+    krankheit: { name: 'Kranke Larven', tage: 14 },
+    // Milben verschwinden nicht von selbst, nur durch Behandlung.
+    varroa: { name: 'Varroamilben', tage: Infinity },
 };
 // Starttag für die Sprungtasten, 1 = 1. Januar
 export const SPRUENGE = { fruehling: 105, sommer: 160, drohnenschlacht: 216, herbst: 265, winter: 345 };
@@ -17,6 +20,7 @@ export const SPRUENGE = { fruehling: 105, sommer: 160, drohnenschlacht: 216, her
 const DROHN_AB = 95, DROHN_BIS = 190;
 const SCHLACHT_AB = 217, SCHLACHT_BIS = 235;
 const WINTERBIENEN_AB = 248;
+const SCHWARM_AB = 118, SCHWARM_BIS = 195;
 const KAELTE_AB = 309, KAELTE_BIS = 51;
 const SCHLUPF = { arbeiterin: 21, drohn: 24 };
 
@@ -82,6 +86,7 @@ export class Volk
         this.belegt = new Set();
         this.eiVorrat = { arbeiterin: 0, drohn: 0 };
         this.stoerungen = {};
+        this.befall = 0;
         this.notzucht = null;
         this.pheromon = 1;
         this.ereignisse = [];
@@ -141,7 +146,7 @@ export class Volk
     /** Entfernt jede passende Biene mit der Tageswahrscheinlichkeit p. */
     verliere(pruefung, p, ursache)
     {
-        for (const b of this.bienen.filter(pruefung)) if (this.zufall() < p * SCHRITT) this.entferne(b, ursache);
+        for (const b of this.bienen.filter(b => !b.begleitet && pruefung(b))) if (this.zufall() < p * SCHRITT) this.entferne(b, ursache);
     }
 
     stoere(art)
@@ -152,15 +157,19 @@ export class Volk
             this.entferne(this.koenigin, 'verlust');
             this.koenigin = null;
             this.notzucht = { phase: 'unbemerkt', tage: 0 };
-            this.melde('Die Königin ist verschwunden. Ihr Pheromon lässt nach.', 'warnung');
+            this.melde('Die Königin ist weg. Ihr Duft wird schwächer, und die Bienen merken es.', 'warnung');
             return true;
         }
+        if (art === 'schwarm') return this.schwaerme();
         if (this.kalt || this.stoerungen[art]) return false;
         this.stoerungen[art] = STOERUNGEN[art].tage;
+        if (art === 'varroa') this.befall = 0.12;
         this.melde({
-            hornisse: 'Asiatische Hornissen lauern vor dem Flugloch. Viele Sammlerinnen bleiben im Stock.',
-            trachtmangel: 'Die Wiese verblüht. Es kommen weder Nektar noch Pollen herein.',
-            pestizid: 'Auf der Wiese wurde ein bienengefährliches Insektizid ausgebracht.',
+            hornisse: 'Asiatische Hornissen lauern vor dem Eingang. Viele Sammlerinnen bleiben lieber drinnen.',
+            trachtmangel: 'Die Wiese ist verblüht. Die Bienen finden draußen kein Futter mehr.',
+            pestizid: 'Auf der Wiese wurde ein Gift gegen Insekten versprüht. Es schadet auch den Bienen.',
+            krankheit: 'Ein Pilz macht Larven krank. Das heißt Kalkbrut. Die Putzbienen tragen kranke Larven hinaus.',
+            varroa: 'Winzige rote Milben sind im Stock. Sie vermehren sich in den Zellen und schwächen die jungen Bienen.',
         }[art], 'warnung');
         return true;
     }
@@ -169,7 +178,40 @@ export class Volk
     {
         if (!this.stoerungen[art]) return;
         delete this.stoerungen[art];
+        if (art === 'varroa') {
+            this.befall = 0;
+            for (const b of this.bienen) b.milbe = false;
+            return this.melde('Der Imker hat die Milben behandelt. Schon geschwächte Bienen leben trotzdem kürzer.', 'gut');
+        }
         this.melde(`${STOERUNGEN[art].name}: vorbei.`, 'gut');
+    }
+
+    get schwarmbereit()
+    {
+        return Boolean(this.koenigin) && !this.notzucht && this.tag > SCHWARM_AB && this.tag < SCHWARM_BIS && this.arbeiterinnen > 250;
+    }
+
+    /** Die alte Königin zieht mit etwa der Hälfte der Arbeiterinnen aus, eine Tochter übernimmt den Stock. */
+    schwaerme()
+    {
+        const zellen = this.weiselzellen();
+        if (!this.schwarmbereit || !zellen.length) return false;
+        this.entferne(this.koenigin, 'schwarm');
+        this.koenigin = null;
+        for (const b of this.bienen.filter(b => b.kaste === 'arbeiterin' && !b.begleitet)) if (this.zufall() < 0.5) this.entferne(b, 'schwarm');
+        // Ausziehende Bienen füllen vorher ihren Honigmagen.
+        this.honig *= 0.85;
+        // Beim Auszug sind die Königinnenzellen schon verdeckelt, die Tochter schlüpft nach etwa 8 Tagen.
+        this.notzucht = { phase: 'weiselzellen', tage: 5, zellen, schwarm: true };
+        this.melde('Ein Schwarm zieht aus! Die alte Königin sucht mit der Hälfte der Bienen ein neues Zuhause.', 'warnung');
+        return true;
+    }
+
+    weiselzellen()
+    {
+        // Eier werden rechtzeitig zu jungen Larven, deshalb zählen sie mit.
+        const jung = this.brut.filter(b => b.kaste === 'arbeiterin' && b.alter <= 6 && !b.begleitet);
+        return jung.filter((_, i) => i % Math.ceil(jung.length / 4) === 0).map(b => b.zelle);
     }
 
     fuettere()
@@ -177,8 +219,8 @@ export class Volk
         if (this.zusammenbruch) return;
         this.honig = Math.min(HONIG_MAX, this.honig + 3);
         this.melde(this.kalt
-            ? 'Futter gegeben. Im Winter nehmen Imker dafür festen Futterteig statt Zuckerwasser.'
-            : 'Zuckerwasser gefüttert. Die Bienen lagern es wie Nektar ein.', 'gut');
+            ? 'Futter gegeben. Im Winter nehmen Imker dafür festen Futterteig.'
+            : 'Zuckerwasser gegeben. Die Bienen lagern es in den Waben ein.', 'gut');
     }
 
     schritt()
@@ -189,10 +231,10 @@ export class Volk
         this.tag += SCHRITT;
         if (this.tag >= 366) { this.tag -= 365; this.jahr++; }
         if (this.kalt && !warKalt) {
-            for (const art of Object.keys(this.stoerungen)) this.beende(art);
-            this.melde('Es wird kalt. Die Bienen rücken zur Wintertraube zusammen.');
+            for (const art of Object.keys(this.stoerungen)) if (art !== 'varroa') this.beende(art);
+            this.melde('Es wird kalt. Die Bienen kuscheln sich zu einer Kugel zusammen, der Wintertraube.');
         }
-        if (!this.kalt && warKalt) this.melde('Die Wintertraube löst sich, das Volk wird wieder aktiv.');
+        if (!this.kalt && warKalt) this.melde('Es wird wärmer. Die Wintertraube löst sich auf.');
 
         for (const art of Object.keys(this.stoerungen)) {
             this.stoerungen[art] -= SCHRITT;
@@ -221,7 +263,7 @@ export class Volk
             b.alter += SCHRITT;
             if (b.kaste === 'koenigin') continue;
             b.rest -= SCHRITT;
-            if (b.rest <= 0) this.entferne(b, 'alter');
+            if (b.rest <= 0) this.entferne(b, b.milbe ? 'varroa' : 'alter');
         }
         this.verliere(b => b.winter, 0.0018, 'alter');
         if (this.kalt && this.arbeiterinnen < 60) this.verliere(b => b.kaste === 'arbeiterin', 0.03, 'kaelte');
@@ -235,12 +277,15 @@ export class Volk
             this.verliere(sammelt, 0.1, 'pestizid');
             this.verliereLarven(0.06);
         }
+        if (this.stoerungen.krankheit) this.verliereLarven(0.12);
+        // Der Befall verdoppelt sich etwa alle drei Wochen.
+        if (this.stoerungen.varroa) this.befall = Math.min(0.9, this.befall * (1 + 0.035 * SCHRITT));
     }
 
     verliereLarven(p)
     {
         this.brut = this.brut.filter(b => {
-            const stirbt = brutstadium(b) === 'larve' && this.zufall() < p * SCHRITT;
+            const stirbt = !b.begleitet && brutstadium(b) === 'larve' && this.zufall() < p * SCHRITT;
             if (stirbt) this.belegt.delete(b.zelle);
             return !stirbt;
         });
@@ -260,7 +305,8 @@ export class Volk
             if (b.alter < SCHLUPF[b.kaste]) { bleibt.push(b); continue; }
             this.belegt.delete(b.zelle);
             if (b.kaste === 'drohn' && !this.zaehle(x => x.kaste === 'drohn')) this.melde('Die ersten Drohnen des Jahres sind geschlüpft.');
-            this.neueBiene(b.kaste, 0, { zelle: b.zelle, winter: b.kaste === 'arbeiterin' && this.tag >= WINTERBIENEN_AB });
+            const biene = this.neueBiene(b.kaste, 0, { id: b.id, begleitet: b.begleitet, zelle: b.zelle, winter: b.kaste === 'arbeiterin' && this.tag >= WINTERBIENEN_AB });
+            if (this.befall && !b.begleitet && this.zufall() < this.befall) { biene.milbe = true; biene.rest *= 0.5; }
         }
         this.brut = bleibt;
     }
@@ -285,7 +331,7 @@ export class Volk
                     : BRUTZONE.find(z => !this.belegt.has(z.nr));
                 if (!zelle) continue;
                 this.belegt.add(zelle.nr);
-                this.brut.push({ zelle: zelle.nr, alter: 0, kaste });
+                this.brut.push({ id: naechsteId++, zelle: zelle.nr, alter: 0, kaste });
                 this.letzteZelle = zelle.nr;
             }
         }
@@ -301,15 +347,13 @@ export class Volk
         const scheitern = grund => {
             n.phase = 'gescheitert';
             n.grund = grund;
-            this.melde(`Die Notzucht ist gescheitert: ${grund} Ohne Nachwuchs stirbt das Volk langsam aus.`, 'gefahr');
+            this.melde(`Es gibt keine neue Königin: ${grund} Ohne neue Eier stirbt das Volk langsam aus.`, 'gefahr');
         };
         if (n.phase === 'unbemerkt' && n.tage >= 1) {
-            // Eier werden rechtzeitig zu jungen Larven, deshalb zählen sie mit.
-            const jung = this.brut.filter(b => b.kaste === 'arbeiterin' && b.alter <= 6);
-            if (!jung.length) return scheitern('Es gibt keine jungen Larven, aus denen eine Königin werden könnte.');
+            n.zellen = this.weiselzellen();
+            if (!n.zellen.length) return scheitern('Es gibt keine jungen Larven, aus denen eine Königin werden könnte.');
             n.phase = 'weiselzellen';
-            n.zellen = jung.filter((_, i) => i % Math.ceil(jung.length / 4) === 0).map(b => b.zelle);
-            this.melde('Notzucht: Die Arbeiterinnen füttern junge Larven mit Gelée royale und bauen Weiselzellen.', 'warnung');
+            this.melde('Die Arbeiterinnen ziehen eine neue Königin auf. Ein paar Larven bekommen nur noch Königinnenfutter (Gelée royale).', 'warnung');
         }
         if (n.phase === 'weiselzellen' && n.tage >= 13) {
             n.phase = 'jung';
@@ -317,13 +361,13 @@ export class Volk
             this.melde('Eine neue Königin ist geschlüpft. Sie muss noch auf Hochzeitsflug gehen.', 'gut');
         }
         if (n.phase === 'jung' && n.tage >= 21 && !n.begattet) {
-            if (!this.flugwetter || !this.zaehle(b => b.kaste === 'drohn')) return scheitern('Zur Zeit des Hochzeitsflugs gibt es keine Drohnen, die Königin bleibt unbegattet.');
+            if (!this.flugwetter || !this.zaehle(b => b.kaste === 'drohn')) return scheitern('Zum Hochzeitsflug waren keine Drohnen da.');
             n.begattet = true;
-            this.melde('Die junge Königin kehrt begattet vom Hochzeitsflug zurück.', 'gut');
+            this.melde('Die junge Königin kommt vom Hochzeitsflug zurück. Sie hat sich mit Drohnen gepaart.', 'gut');
         }
         if (n.phase === 'jung' && n.tage >= 25) {
+            this.melde(n.schwarm ? 'Die Tochter der alten Königin legt nun Eier. Aus einem Volk sind zwei geworden.' : 'Die neue Königin legt Eier. Das Volk ist gerettet.', 'gut');
             this.notzucht = null;
-            this.melde('Die neue Königin legt Eier. Die Notzucht ist gelungen.', 'gut');
         }
     }
 
@@ -340,7 +384,7 @@ export class Volk
         if (!this.schlachtGemeldet) {
             this.schlachtGemeldet = true;
             this.melde(this.tag >= SCHLACHT_AB
-                ? 'Drohnenschlacht: Die Arbeiterinnen drängen die Drohnen aus der Beute.'
+                ? 'Drohnenschlacht: Die Arbeiterinnen drängen die Drohnen aus dem Stock.'
                 : 'Das Futter ist knapp. Die Arbeiterinnen vertreiben die Drohnen vorzeitig.', 'warnung');
         }
         this.verliere(b => b.kaste === 'drohn', this.tag > SCHLACHT_BIS ? 2 : 0.22, 'vertrieben');
@@ -359,7 +403,7 @@ export class Volk
         const ergaenze = (aufgabe, soll, darf, ordnung) => {
             let fehlt = Math.ceil(soll) - arbeiterinnen.filter(b => b.aufgabe === aufgabe).length;
             if (fehlt <= 0) return 0;
-            const reserve = arbeiterinnen.filter(b => b.aufgabe === 'winter' || darf(b))
+            const reserve = arbeiterinnen.filter(b => !b.begleitet && (b.aufgabe === 'winter' || darf(b)))
                 .sort((a, b) => (b.aufgabe === 'winter') - (a.aufgabe === 'winter') || ordnung(a, b));
             let regulaer = 0;
             for (const b of reserve.slice(0, fehlt)) {
@@ -400,7 +444,7 @@ export class Volk
     pruefeUeberleben()
     {
         if (this.arbeiterinnen >= 12) return;
-        const [staerkste] = Object.entries(this.verluste).filter(([u]) => !['alter', 'vertrieben', 'verlust'].includes(u)).sort((a, b) => b[1] - a[1]);
+        const [staerkste] = Object.entries(this.verluste).filter(([u]) => !['alter', 'vertrieben', 'verlust', 'schwarm'].includes(u)).sort((a, b) => b[1] - a[1]);
         this.zusammenbruch = this.notzucht ? 'koenigin' : staerkste?.[0] ?? 'alter';
         this.melde('Das Volk ist zusammengebrochen.', 'gefahr');
     }

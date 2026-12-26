@@ -121,3 +121,43 @@ describe('Verlust der Königin', () => {
         expect(v.notzucht.grund).toContain('Drohnen');
     });
 });
+
+describe('Schwarm, Milben und Krankheit', () => {
+    it('ein Schwarm nimmt Königin und etwa die Hälfte mit, das alte Volk erholt sich', () => {
+        const v = Volk.am(140);
+        const vorher = v.arbeiterinnen;
+        expect(v.stoere('schwarm')).toBe(true);
+        expect(v.koenigin).toBeNull();
+        expect(v.arbeiterinnen / vorher).toBeGreaterThan(0.4);
+        expect(v.arbeiterinnen / vorher).toBeLessThan(0.6);
+        expect(v.stoere('schwarm')).toBe(false);
+        laufe(v, 22);
+        expect(v.notzucht).toBeNull();
+        laufe(v, 330);
+        expect(v.zusammenbruch).toBeNull();
+    });
+
+    it('außerhalb der Schwarmzeit bleibt das Volk zusammen', () => {
+        expect(Volk.am(SPRUENGE.herbst).stoere('schwarm')).toBe(false);
+    });
+
+    it('unbehandelte Milben töten das Volk im Winter, Behandlung im August rettet es', () => {
+        const krank = Volk.am(SPRUENGE.sommer);
+        const behandelt = Volk.am(SPRUENGE.sommer);
+        for (const v of [krank, behandelt]) { v.stoere('varroa'); laufe(v, 55); }
+        behandelt.beende('varroa');
+        for (const v of [krank, behandelt]) laufe(v, 260);
+        expect(krank.zusammenbruch).toBe('varroa');
+        expect(behandelt.zusammenbruch).toBeNull();
+    });
+
+    it('Kalkbrut kostet Larven, das Volk überlebt', () => {
+        const v = Volk.am(SPRUENGE.sommer);
+        const vorher = v.statistik().larve;
+        v.stoere('krankheit');
+        laufe(v, 13);
+        expect(v.statistik().larve).toBeLessThan(vorher * 0.8);
+        laufe(v, 60);
+        expect(v.zusammenbruch).toBeNull();
+    });
+});

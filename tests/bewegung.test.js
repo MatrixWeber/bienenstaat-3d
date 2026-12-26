@@ -25,6 +25,15 @@ it('eine Tour-Sammlerin durchläuft Tanz, Flug, Blüte, Rückkehr und Abladen', 
     expect(phasen).toEqual(['tanz', 'hin', 'bluete', 'zurueck', 'abladen']);
 });
 
+it('Laufziele am Wabenrand sind für jede Biene erreichbar', () => {
+    const s = starte(SPRUENGE.sommer);
+    const k = [...s.koerper.values()].find(x => x.biene.aufgabe === 'putzen' && x.ort === 'wabe');
+    k.takt = 6;
+    s.geheZu(k, 10.8, 2.7, 'Test', 1000);
+    laufe(s, 60);
+    expect(k.weg).toHaveLength(0);
+});
+
 it('die Königin hat im Sommer einen Hofstaat, im Winter eine Traube', () => {
     const sommer = starte(SPRUENGE.sommer);
     laufe(sommer, 8);

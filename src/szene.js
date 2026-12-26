@@ -60,6 +60,9 @@ export class Szene
         this.zeigeTanz = false;
         this.folgt = null;
         this.fahrt = null;
+        this.nacht = false;
+        // Gedrückte Pfeiltasten
+        this.tasten = new Set();
         // Die ersten Bilder zählen nicht, da werden noch Shader übersetzt.
         this.dauer = { summe: 0, bilder: -90 };
         this.stufe = 0;
@@ -192,6 +195,15 @@ export class Szene
     kamerafuehrung(dt)
     {
         const ziel = this.steuerung.target;
+        if (this.tasten.size) {
+            const an = t => Number(this.tasten.has(`Arrow${t}`));
+            const weite = Math.max(3, this.kamera.position.distanceTo(ziel)) * dt * 0.55;
+            hilf.setFromMatrixColumn(this.kamera.matrix, 0).setY(0).normalize().multiplyScalar((an('Right') - an('Left')) * weite);
+            hilf.y = (an('Up') - an('Down')) * weite;
+            hilf.add(ziel).clamp(WEITE_MIN, WEITE_MAX).sub(ziel);
+            ziel.add(hilf);
+            this.kamera.position.add(hilf);
+        }
         if (this.folgt) {
             const { p } = this.folgt;
             ziel.lerp(p, 1 - Math.exp(-dt * 5));
@@ -218,7 +230,12 @@ export class Szene
         this.schwarm.hornissen.forEach((h, i) => this.hornissen.setMatrixAt(i, lage(h, matrix)));
         this.hornissen.instanceMatrix.needsUpdate = true;
         this.hornissen.visible = this.schwarm.hornissen.some(h => h.p.x < 50);
+        this.natur.nacht += (Number(this.nacht) - this.natur.nacht) * Math.min(1, dt * 1.4);
         this.natur.aktualisiere(volk, this.schwarm.zeit, dt, this.beute);
+
+        const hell = 1 - this.natur.nacht;
+        this.szene.environmentIntensity = 0.1 + 0.35 * hell;
+        this.fuellicht.intensity = 50 + 20 * hell;
 
         const koenigin = volk.koenigin && this.schwarm.koerper.get(volk.koenigin.id);
         const u = this.pheromon.material.uniforms;
@@ -233,7 +250,7 @@ export class Szene
             this.ring.position.copy(auswahl.p);
             this.ring.quaternion.copy(this.kamera.quaternion);
             const tiefe = this.kamera.position.distanceTo(auswahl.p);
-            this.ring.scale.setScalar(Math.max(auswahl.biene.kaste === 'koenigin' ? 1.2 : 0.8, tiefe * 0.028));
+            this.ring.scale.setScalar(Math.max(auswahl.brut ? 0.5 : auswahl.biene.kaste === 'koenigin' ? 1.2 : 0.8, tiefe * 0.028));
         }
         this.zeichneTanzlinien(auswahl);
         this.renderer.render(this.szene, this.kamera);
@@ -257,4 +274,5 @@ export class Szene
 }
 
 const hilf = new THREE.Vector3();
+const WEITE_MIN = new THREE.Vector3(-35, 0.5, -45), WEITE_MAX = new THREE.Vector3(55, 24, 25);
 const matrix = new THREE.Matrix4();

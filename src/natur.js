@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { zufallsquelle } from './modell.js';
+import { SCHWARMAST } from './bewegung.js';
 import { SONNE } from './tanz.js';
 import { BLUETEN } from './wiese.js';
 
@@ -8,6 +9,9 @@ const HALME = 13000;
 const FLOCKEN = 1600;
 const zufall = zufallsquelle(5);
 const c = new THREE.Color();
+const APFELBAUM = { x: 25.5, z: -12.5 };
+// Laubballen des Apfelbaums: x, Höhe, z, Größe. Der Schwarmast darunter bleibt frei.
+const KRONE = [[0, 12.6, 0, 3], [-3, 10.8, 0.4, 2.5], [2.9, 10.6, -0.6, 2.7], [-0.4, 10.4, 2, 2.4], [0.4, 10.6, -2.4, 2.5], [-5, 9.8, 0.8, 1.7], [4.4, 8.9, 1, 1.9]];
 const RAUSCHEN = `
     float wuerfel(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
     float rausch(vec2 p) {
@@ -20,10 +24,10 @@ const d = new THREE.Color();
 
 // Farben über das Jahr, jeweils [Tag, Farbe]
 const JAHR = {
-    gras: [[1, '#b9bfae'], [55, '#a5a878'], [85, '#7ba046'], [130, '#6aa336'], [190, '#7ea33c'], [235, '#a5a248'], [280, '#a08d4a'], [320, '#a9a287'], [366, '#b9bfae']],
+    gras: [[1, '#b9bfae'], [55, '#a5a878'], [85, '#7fae46'], [130, '#68b032'], [190, '#7db038'], [235, '#a5a248'], [280, '#a08d4a'], [320, '#a9a287'], [366, '#b9bfae']],
     boden: [[1, '#eef2f5'], [45, '#dfe4e2'], [62, '#7b7a4b'], [90, '#577a34'], [190, '#5f8232'], [250, '#82803a'], [300, '#7c6a3d'], [325, '#c9cbc4'], [340, '#eef2f5'], [366, '#eef2f5']],
     laub: [[1, '#6b5a44'], [80, '#9fbf5b'], [105, '#c7d58a'], [130, '#5f9a3a'], [200, '#4b8236'], [245, '#7d8f38'], [275, '#d98b27'], [300, '#b0561f'], [366, '#6b5a44']],
-    himmel: [[1, '#9fb6c6'], [70, '#86b7d8'], [130, '#4fa3dc'], [210, '#4a9bd6'], [280, '#79a9c9'], [330, '#a3b5c2'], [366, '#9fb6c6']],
+    himmel: [[1, '#9fb6c6'], [70, '#86b7d8'], [130, '#3f9fe6'], [210, '#3f98de'], [280, '#79a9c9'], [330, '#a3b5c2'], [366, '#9fb6c6']],
     dunst: [[1, '#e3e9ec'], [70, '#dbe9ec'], [130, '#d6ecf0'], [210, '#f0ead2'], [280, '#f1dfc2'], [330, '#dfe4e6'], [366, '#e3e9ec']],
     licht: [[1, '#e9eff6'], [90, '#fff4de'], [170, '#fff0d2'], [270, '#ffdca8'], [330, '#f0eeec'], [366, '#e9eff6']],
 };
@@ -76,24 +80,36 @@ export class Natur
         this.szene = szene;
         this.uniforms = { uZeit: { value: 0 }, uBluete: { value: 1 }, uWelk: { value: 0 } };
         this.bluete = 1;
+        // 0 = Tag, 1 = Nacht
+        this.nacht = 0;
         szene.fog = new THREE.Fog('#d6ecf0', 75, 330);
 
         this.himmel = new THREE.Mesh(new THREE.SphereGeometry(320, 32, 16), new THREE.ShaderMaterial({
             side: THREE.BackSide, depthWrite: false, fog: false,
-            uniforms: { oben: { value: new THREE.Color() }, unten: { value: new THREE.Color() }, sonne: { value: new THREE.Vector3().copy(SONNE).normalize() }, uZeit: this.uniforms.uZeit, wolken: { value: 0.5 } },
+            uniforms: { oben: { value: new THREE.Color() }, unten: { value: new THREE.Color() }, sonne: { value: new THREE.Vector3().copy(SONNE).normalize() }, uZeit: this.uniforms.uZeit, wolken: { value: 0.5 }, nacht: { value: 0 }, mond: { value: new THREE.Vector3(0.14, 0.16, -1.07).normalize() } },
             vertexShader: 'varying vec3 r; void main() { r = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-            fragmentShader: `uniform vec3 oben, unten, sonne; uniform float uZeit, wolken; varying vec3 r;
+            fragmentShader: `uniform vec3 oben, unten, sonne, mond; uniform float uZeit, wolken, nacht; varying vec3 r;
                 ${RAUSCHEN}
                 void main() {
                     vec3 n = normalize(r);
                     vec3 f = mix(unten, oben, pow(clamp(n.y * 2.4, 0.0, 1.0), 0.65));
                     float glanz = max(dot(n, sonne), 0.0);
-                    f += vec3(1.0, 0.82, 0.55) * (pow(glanz, 12.0) * 0.22 + pow(glanz, 900.0) * 6.0);
+                    f += vec3(1.0, 0.82, 0.55) * (pow(glanz, 12.0) * 0.22 + pow(glanz, 900.0) * 6.0) * (1.0 - nacht);
+                    // Beim Übergang glüht der Horizont.
+                    f += vec3(1.0, 0.32, 0.12) * nacht * (1.0 - nacht) * 2.6 * exp(-abs(n.y) * 7.0);
+                    vec2 raster = vec2(atan(n.x, n.z) * 38.0, n.y * 46.0), feld = floor(raster);
+                    float stern = wuerfel(feld), da = step(0.86, stern);
+                    vec2 mitte = 0.3 + 0.4 * vec2(wuerfel(feld + 3.1), wuerfel(feld + 8.7));
+                    f += vec3(0.9, 0.95, 1.1) * da * smoothstep(0.1, 0.0, length(fract(raster) - mitte)) * (0.7 + 0.5 * sin(uZeit * 2.0 + stern * 400.0)) * nacht * smoothstep(0.02, 0.2, n.y) * 1.6;
+                    float m = dot(n, mond);
+                    vec3 scheibe = vec3(1.5, 1.42, 1.15) * (0.75 + 0.3 * rausch(n.xy * 60.0));
+                    f = mix(f + vec3(0.2, 0.27, 0.42) * pow(max(m, 0.0), 180.0) * nacht, scheibe, smoothstep(0.9987, 0.9989, m) * nacht);
                     if (n.y > 0.01) {
                         vec2 p = n.xz / (n.y + 0.16) * 1.9 + uZeit * 0.004;
                         float w = rausch(p) * 0.5 + rausch(p * 2.1 + 7.0) * 0.27 + rausch(p * 4.3) * 0.14 + rausch(p * 9.1) * 0.09;
                         float dicht = smoothstep(1.0 - wolken, 1.24 - wolken, w) * smoothstep(0.01, 0.14, n.y);
-                        f = mix(f, mix(vec3(1.9), oben * 0.7 + 0.75, smoothstep(0.55, 0.95, w) * 0.6), dicht * 0.88);
+                        vec3 wolke = mix(vec3(1.9), oben * 0.7 + 0.75, smoothstep(0.55, 0.95, w) * 0.6);
+                        f = mix(f, mix(wolke, vec3(0.07, 0.09, 0.16), nacht), dicht * mix(0.88, 0.45, nacht));
                     }
                     gl_FragColor = vec4(f, 1.0);
                 #include <tonemapping_fragment>
@@ -130,6 +146,9 @@ export class Natur
         this.pflanzeGras();
         this.pflanzeBlumen();
         this.pflanzeBaeume();
+        this.pflanzeApfelbaum();
+        this.leuchten = this.punktwolke(90, 1.1, '#d8ff5a', () => [zufall() * 60 - 22, 0.6 + zufall() * 3.2, zufall() * 30 - 14]);
+        this.leuchten.material.blending = THREE.AdditiveBlending;
         this.flocken = this.punktwolke(FLOCKEN, 0.32, '#ffffff', () => [zufall() * 110 - 45, zufall() * 45, zufall() * 80 - 45]);
         this.nebel = this.punktwolke(420, 5, '#d9e36a', () => [18 + zufall() * 30, 0.8 + zufall() * 4.5, zufall() * 48 - 28]);
         this.nebel.material.opacity = 0;
@@ -245,7 +264,7 @@ export class Natur
         this.laubstoff.onBeforeCompile = s => {
             s.fragmentShader = s.fragmentShader.replace(...BEIDSEITIG);
         };
-        this.laub = new THREE.InstancedMesh(klumpen, this.laubstoff, orte.length * 7);
+        this.laub = new THREE.InstancedMesh(klumpen, this.laubstoff, orte.length * 7 + KRONE.length);
         this.laubplaetze = [];
         const o = new THREE.Object3D();
         orte.forEach((b, i) => {
@@ -260,8 +279,42 @@ export class Natur
                 this.laub.setColorAt(i * 7 + j, c.setHSL(0.13 + zufall() * 0.12, 0.35, 0.72 + zufall() * 0.25));
             }
         });
+        KRONE.forEach(([x, y, z, g], i) => {
+            this.laubplaetze.push({ x: APFELBAUM.x + x, y, z: APFELBAUM.z + z, g });
+            this.laub.setColorAt(orte.length * 7 + i, c.setHSL(0.21, 0.4, 0.8 + zufall() * 0.15));
+        });
+        this.laub.castShadow = true;
         this.belaubt = -1;
         this.szene.add(stamm, this.laub);
+    }
+
+    /** Der Baum neben der Beute trägt im Frühling Blüten, im Spätsommer Äpfel und manchmal einen Schwarm. */
+    pflanzeApfelbaum()
+    {
+        const ast = (von, bis, r1, r2) => {
+            const a = new THREE.Vector3(...von), b = new THREE.Vector3(...bis);
+            const g = new THREE.CylinderGeometry(r2, r1, a.distanceTo(b), 8);
+            g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize()));
+            return g.translate(...a.add(b).multiplyScalar(0.5).toArray());
+        };
+        const s = [SCHWARMAST.x - APFELBAUM.x, SCHWARMAST.y + 0.15, SCHWARMAST.z - APFELBAUM.z];
+        const holz = new THREE.Mesh(mergeGeometries([
+            ast([0.3, -0.2, 0], [0, 3, 0], 0.85, 0.58), ast([0, 2.9, 0], [-0.3, 6, 0.1], 0.6, 0.46), ast([-0.25, 5.4, 0], [1.6, 9.5, -0.6], 0.42, 0.16),
+            ast([-0.25, 5.7, 0], [-1.6, 10, 0.3], 0.4, 0.14), ast([-0.1, 5, 0], s, 0.34, 0.2), ast(s, [s[0] - 2.2, s[1] + 1.2, s[2] + 0.3], 0.2, 0.08), ast([0, 4.6, 0], [3, 7.4, 1], 0.32, 0.12),
+        ]), new THREE.MeshLambertMaterial({ color: '#7a5a40' }));
+        holz.position.set(APFELBAUM.x, 0, APFELBAUM.z);
+        holz.castShadow = true;
+        this.fruechte = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 10, 8), new THREE.MeshStandardMaterial({ roughness: 0.4 }), KRONE.length * 16);
+        const o = new THREE.Object3D();
+        for (let i = 0; i < this.fruechte.count; i++) {
+            const [x, y, z, g] = KRONE[i % KRONE.length];
+            const h = zufall() * 1.7 - 0.9, w = zufall() * 6.3, r = Math.sqrt(1 - h * h) * g;
+            o.position.set(APFELBAUM.x + x + Math.cos(w) * r, y + h * g, APFELBAUM.z + z + Math.sin(w) * r);
+            o.scale.setScalar(0.17 + zufall() * 0.06);
+            o.updateMatrix();
+            this.fruechte.setMatrixAt(i, o.matrix);
+        }
+        this.szene.add(holz, this.fruechte);
     }
 
     punktwolke(n, groesse, f, ort)
@@ -297,6 +350,21 @@ export class Natur
         this.himmel.material.uniforms.wolken.value = 0.5 + 0.12 * Math.cos(tag / 365 * 6.283);
         farbe('licht', tag, this.sonne.color);
         this.sonne.intensity = volk.kalt ? 2.3 : 3.1;
+        const n8 = this.nacht;
+        const himmel = this.himmel.material.uniforms;
+        himmel.nacht.value = n8;
+        himmel.oben.value.lerp(c.set('#0b1c4a'), n8);
+        this.szene.fog.color.lerp(c.set('#1d3560'), n8);
+        himmel.unten.value.copy(this.szene.fog.color);
+        this.sonne.color.lerp(c.set('#8fb2ff'), n8);
+        this.sonne.intensity *= 1 - 0.8 * n8;
+        this.umgebung.intensity = 1.5 - 1.05 * n8;
+        this.leuchten.visible = n8 > 0.02 && tag > 135 && tag < 225;
+        this.leuchten.material.opacity = n8 * (0.65 + 0.35 * Math.sin(zeit * 1.7));
+        this.leuchten.position.set(Math.sin(zeit * 0.23) * 1.6, Math.sin(zeit * 0.5) * 0.4, Math.cos(zeit * 0.19) * 1.6);
+        const blueht = tag > 104 && tag < 134;
+        this.fruechte.visible = blueht || (tag > 205 && tag < 292);
+        this.fruechte.material.color.set(blueht ? '#ffe9ef' : '#d8321f');
 
         const a = Math.min(1, dt * 1.2);
         const welkt = volk.stoerungen.trachtmangel ? 1 : 0;
