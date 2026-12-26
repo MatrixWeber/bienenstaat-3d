@@ -30,6 +30,9 @@ button:disabled { cursor: default; opacity: 0.55; }
 .brett { border-radius: 3px; border: 0; }
 .blau { background: var(--blau); color: #fff; }
 .kalk { background: var(--kalk); color: var(--tinte); }
+/* Schatten am Rand, solange dort noch Text verborgen ist */
+#volk, #ereignisse, #wissen { --grund: var(--blau); background: linear-gradient(var(--grund) 40%, transparent) top / 100% 40px local, linear-gradient(transparent, var(--grund) 60%) bottom / 100% 40px local, linear-gradient(rgb(0 0 0 / 45%), transparent) top / 100% 14px, linear-gradient(transparent, rgb(0 0 0 / 45%)) bottom / 100% 14px, var(--grund); background-repeat: no-repeat; }
+#wissen { --grund: var(--kalk); }
 .gelb { background: var(--gelb); color: var(--tinte); }
 .brett.rot { background: var(--rot); color: #fff; }
 
@@ -43,12 +46,13 @@ header p { font-size: 15px; margin: 0; }
 summary { padding: 8px 14px; font-size: 18px; cursor: pointer; }
 #volk { flex: 0 1 auto; min-height: 38px; padding-bottom: 10px; overflow: auto; }
 #volk > :not(summary) { margin-left: 14px; margin-right: 14px; }
-#volk h3 { font-size: 14px; margin-top: 7px; }
+#volk h3 { font-size: 14px; margin-top: 6px; }
+#volk .klein { margin-top: 0; margin-bottom: 0; }
 .gesamt { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
 .gesamt output { font-size: 30px; font-variant-numeric: tabular-nums; }
 
 #gruppen { list-style: none; padding: 0; margin-top: 0; }
-#gruppen button, .balkenzeile { display: grid; grid-template-columns: 1fr auto; width: 100%; padding: 1px 0 3px; text-align: left; position: relative; }
+#gruppen button, .balkenzeile { display: grid; grid-template-columns: 1fr auto; width: 100%; padding: 0 0 2px; text-align: left; position: relative; }
 #gruppen button span::before { content: ''; display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--f); margin-right: 8px; }
 #gruppen button:hover:not(:disabled) span { text-decoration: underline; text-underline-offset: 3px; }
 #gruppen b, .balkenzeile b { font-variant-numeric: tabular-nums; }
@@ -56,14 +60,14 @@ summary { padding: 8px 14px; font-size: 18px; cursor: pointer; }
 .dreier { display: grid; grid-template-columns: repeat(3, 1fr); }
 .dreier b { display: block; font-variant-numeric: tabular-nums; }
 .dreier span { font-size: 13px; }
-#kurve { width: calc(100% - 28px); height: 44px; display: block; background: #0f3547; }
+#kurve { width: calc(100% - 28px); height: 34px; display: block; background: #0f3547; }
 .legende { font-size: 13px; margin-top: 4px; margin-bottom: 0; }
 .legende i { display: inline-block; width: 14px; height: 3px; background: var(--f); vertical-align: middle; margin: 0 4px 0 8px; }
 .legende i:first-child { margin-left: 0; }
 
 #ereignisse { min-height: 38px; overflow: auto; flex: 0 1 auto; }
-#ereignisse[open] { flex: 1 0 132px; max-height: max-content; }
-#log { list-style: none; margin: 0; padding: 0 14px 10px; font-size: 14px; }
+#ereignisse[open] { flex: 1 0 112px; max-height: max-content; }
+#log { list-style: none; margin: 0; padding: 0 14px 6px; font-size: 14px; }
 #log li { padding: 5px 0; }
 #log time { display: block; font-size: 13px; color: #b9d6e2; }
 #log .warnung span { color: #ffd766; }
@@ -86,7 +90,9 @@ summary { padding: 8px 14px; font-size: 18px; cursor: pointer; }
 
 #wissen { min-height: 38px; overflow: auto; }
 #wissen .text { padding: 0 14px 14px; }
-#wissen h3:first-child { margin-top: 2px; }
+#wissen details { border-top: 1px solid #cfcabd; }
+#wissen details summary { font-size: 16px; padding: 7px 0; }
+#wissen details summary:hover { text-decoration: underline; text-underline-offset: 3px; }
 #wissen ul { padding-left: 18px; margin: 4px 0 0; }
 #wissen li { margin-bottom: 4px; }
 #kasten { margin: 0; }

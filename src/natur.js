@@ -8,6 +8,14 @@ const HALME = 13000;
 const FLOCKEN = 1600;
 const zufall = zufallsquelle(5);
 const c = new THREE.Color();
+const RAUSCHEN = `
+    float wuerfel(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+    float rausch(vec2 p) {
+        vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(wuerfel(i), wuerfel(i + vec2(1, 0)), f.x), mix(wuerfel(i + vec2(0, 1)), wuerfel(i + vec2(1, 1)), f.x), f.y);
+    }`;
+// Doppelseitige Blätter und Halme sollen auf beiden Seiten gleich hell sein.
+const BEIDSEITIG = ['#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;'];
 const d = new THREE.Color();
 
 // Farben über das Jahr, jeweils [Tag, Farbe]
@@ -30,11 +38,13 @@ function stelle(punkte, tag)
 const farbe = (name, tag, ziel) => { const [a, b, t] = stelle(JAHR[name], tag); return ziel.set(a).lerp(d.set(b), t); };
 const wert = (punkte, tag) => { const [a, b, t] = stelle(punkte, tag); return a + (b - a) * t; };
 
-function faerbe(geo, f, kopf = 0)
+function faerbe(geo, f, kopf = 0, verlauf = 0)
 {
     const n = geo.attributes.position.count;
     const a = new Float32Array(n * 3);
-    for (let i = 0; i < n; i++) c.set(f).toArray(a, i * 3);
+    const p = geo.attributes.position;
+    // Blütenblätter sind zur Mitte hin dunkler, das gibt der Blüte Tiefe.
+    for (let i = 0; i < n; i++) c.set(f).multiplyScalar(verlauf ? 0.5 + 0.6 * Math.min(1, Math.hypot(p.getX(i), p.getZ(i)) / verlauf) : 1).toArray(a, i * 3);
     geo.setAttribute('color', new THREE.BufferAttribute(a, 3));
     geo.setAttribute('kopf', new THREE.BufferAttribute(new Float32Array(n).fill(kopf), 1));
     geo.deleteAttribute('uv');
@@ -49,7 +59,7 @@ function bluetenform(art)
     const blatt = (n, laenge, breite, neigung, f, y = 0) => {
         for (let i = 0; i < n; i++) {
             const g = new THREE.CircleGeometry(1, 9).rotateX(-Math.PI / 2).scale(breite, 1, laenge / 2).translate(0, 0, laenge / 2 + 0.03).rotateX(-neigung).rotateY(i / n * Math.PI * 2 + y * 9).translate(0, y, 0);
-            teile.push(faerbe(g, f, 1));
+            teile.push(faerbe(g, f, 1, laenge));
         }
     };
     const mitte = (r, h, f) => teile.push(faerbe(new THREE.SphereGeometry(r, 10, 6).scale(1, h, 1), f, 1));
@@ -66,14 +76,26 @@ export class Natur
         this.szene = szene;
         this.uniforms = { uZeit: { value: 0 }, uBluete: { value: 1 }, uWelk: { value: 0 } };
         this.bluete = 1;
-        szene.fog = new THREE.Fog('#d6ecf0', 70, 210);
+        szene.fog = new THREE.Fog('#d6ecf0', 75, 330);
 
         this.himmel = new THREE.Mesh(new THREE.SphereGeometry(320, 32, 16), new THREE.ShaderMaterial({
             side: THREE.BackSide, depthWrite: false, fog: false,
-            uniforms: { oben: { value: new THREE.Color() }, unten: { value: new THREE.Color() } },
+            uniforms: { oben: { value: new THREE.Color() }, unten: { value: new THREE.Color() }, sonne: { value: new THREE.Vector3().copy(SONNE).normalize() }, uZeit: this.uniforms.uZeit, wolken: { value: 0.5 } },
             vertexShader: 'varying vec3 r; void main() { r = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-            fragmentShader: `uniform vec3 oben, unten; varying vec3 r;
-                void main() { gl_FragColor = vec4(mix(unten, oben, pow(clamp(r.y * 1.5, 0.0, 1.0), 0.6)), 1.0);
+            fragmentShader: `uniform vec3 oben, unten, sonne; uniform float uZeit, wolken; varying vec3 r;
+                ${RAUSCHEN}
+                void main() {
+                    vec3 n = normalize(r);
+                    vec3 f = mix(unten, oben, pow(clamp(n.y * 2.4, 0.0, 1.0), 0.65));
+                    float glanz = max(dot(n, sonne), 0.0);
+                    f += vec3(1.0, 0.82, 0.55) * (pow(glanz, 12.0) * 0.22 + pow(glanz, 900.0) * 6.0);
+                    if (n.y > 0.01) {
+                        vec2 p = n.xz / (n.y + 0.16) * 1.9 + uZeit * 0.004;
+                        float w = rausch(p) * 0.5 + rausch(p * 2.1 + 7.0) * 0.27 + rausch(p * 4.3) * 0.14 + rausch(p * 9.1) * 0.09;
+                        float dicht = smoothstep(1.0 - wolken, 1.24 - wolken, w) * smoothstep(0.01, 0.14, n.y);
+                        f = mix(f, mix(vec3(1.9), oben * 0.7 + 0.75, smoothstep(0.55, 0.95, w) * 0.6), dicht * 0.88);
+                    }
+                    gl_FragColor = vec4(f, 1.0);
                 #include <tonemapping_fragment>
                 #include <colorspace_fragment>
                 }`,
@@ -92,6 +114,11 @@ export class Natur
 
         this.boden = new THREE.Mesh(new THREE.CircleGeometry(300, 48).rotateX(-Math.PI / 2), new THREE.MeshLambertMaterial());
         this.boden.receiveShadow = true;
+        this.boden.material.onBeforeCompile = s => {
+            s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vOrt;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvOrt = position.xz;');
+            s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vOrt;${RAUSCHEN}`)
+                .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 0.62 + 0.45 * rausch(vOrt * 0.09) + 0.25 * rausch(vOrt * 0.9);');
+        };
         szene.add(this.boden);
         this.huegel = new THREE.MeshLambertMaterial();
         for (const [x, z, b, h] of [[-90, -165, 95, 26], [30, -190, 120, 34], [150, -140, 90, 24], [190, -20, 80, 18], [-190, -60, 90, 20]]) {
@@ -117,7 +144,7 @@ export class Natur
             const b = 0.05, bx = Math.cos(w) * b, bz = Math.sin(w) * b, lx = Math.sin(w) * 0.2, lz = Math.cos(w) * 0.2;
             g.setAttribute('position', new THREE.Float32BufferAttribute([x - bx, 0, z - bz, x + bx, 0, z + bz, x + lx, h, z + lz], 3));
             g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
-            g.setAttribute('color', new THREE.Float32BufferAttribute([0.5, 0.5, 0.5, 0.5, 0.5, 0.5, 1.15, 1.15, 1.15], 3));
+            g.setAttribute('color', new THREE.Float32BufferAttribute([0.3, 0.36, 0.26, 0.3, 0.36, 0.26, 1.3, 1.25, 0.95], 3));
             halme.push(g);
         }
         this.grasstoff = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
@@ -129,7 +156,7 @@ export class Natur
                     transformed.x += position.y * (sin(dot(ort, vec2(0.23, 0.14)) - uZeit * 1.3) * 0.22 + sin(uZeit * 3.0 + ort.x * 2.0) * 0.05);`)
                 // Beide Seiten eines Halms sollen wie die Wiese von oben beleuchtet sein.
                 .replace('#include <defaultnormal_vertex>', '#include <defaultnormal_vertex>\ntransformedNormal = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);');
-            s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal);\nvec3 nonPerturbedNormal = normal;');
+            s.fragmentShader = s.fragmentShader.replace(...BEIDSEITIG);
         };
         const gras = new THREE.InstancedMesh(mergeGeometries(halme), this.grasstoff, HALME);
         const o = new THREE.Object3D();
@@ -140,9 +167,11 @@ export class Natur
             o.rotation.y = zufall() * 6.3;
             const unterBeute = x > -14 && x < 16 && z > -8 && z < 4;
             o.scale.setScalar(unterBeute ? 0.6 : 0.8 + zufall() * 0.9);
+            // Größere hellere und dunklere Flecken statt gleichmäßigem Rasen
+            const fleck = 0.5 + 0.5 * Math.sin(x * 0.17 + Math.sin(z * 0.11) * 2) * Math.cos(z * 0.21);
             o.updateMatrix();
             gras.setMatrixAt(i, o.matrix);
-            gras.setColorAt(i, c.setHSL(0.2 + zufall() * 0.08, 0.15, 0.72 + zufall() * 0.25));
+            gras.setColorAt(i, c.setHSL(0.17 + fleck * 0.06 + zufall() * 0.06, 0.32, 0.62 + fleck * 0.14 + zufall() * 0.2));
         }
         gras.receiveShadow = true;
         this.gras = gras;
@@ -161,7 +190,7 @@ export class Natur
                         vKopf = kopf;
                         transformed *= mix(1.0, uBluete, kopf);
                         transformed.y -= (1.0 - uBluete) * 1.1;`);
-                s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uWelk; varying float vKopf;')
+                s.fragmentShader = s.fragmentShader.replace(...BEIDSEITIG).replace('#include <common>', '#include <common>\nuniform float uWelk; varying float vKopf;')
                     .replace('#include <color_fragment>', `#include <color_fragment>
                         diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.32, 0.2, 0.08), uWelk * (0.5 + 0.35 * vKopf));`);
             };
@@ -193,14 +222,29 @@ export class Natur
         const aeste = [new THREE.CylinderGeometry(0.35, 0.65, 7, 7).translate(0, 3.5, 0)];
         for (let i = 0; i < 9; i++) aeste.push(new THREE.CylinderGeometry(0.05, 0.2, 4.6, 5).translate(0, 2.3, 0).rotateX(0.35 + (i % 3) * 0.3).rotateY(i * 2.4).translate(0, 5 + (i % 4) * 0.7, 0));
         const stamm = new THREE.InstancedMesh(mergeGeometries(aeste), new THREE.MeshLambertMaterial({ color: '#6b4f38' }), orte.length);
-        const klumpen = new THREE.IcosahedronGeometry(1, 2);
-        const p = klumpen.attributes.position;
-        for (let i = 0; i < p.count; i++) {
-            const f = 1 + 0.13 * Math.sin(p.getX(i) * 7 + p.getY(i) * 5) * Math.cos(p.getZ(i) * 6);
-            p.setXYZ(i, p.getX(i) * f, p.getY(i) * f, p.getZ(i) * f);
+        // Laubballen: dunkler Kern, darum lose Blätter mit nach außen zeigenden Normalen
+        const pos = [], nor = [], far = [];
+        const ecke = (v, n, hell) => { pos.push(v.x, v.y, v.z); nor.push(n.x, n.y, n.z); far.push(hell, hell, hell); };
+        const kern = new THREE.IcosahedronGeometry(0.8, 1).attributes.position;
+        for (let i = 0; i < kern.count; i++) { const v = new THREE.Vector3().fromBufferAttribute(kern, i); ecke(v, v.clone().normalize(), 0.42 + v.y * 0.2); }
+        for (let i = 0; i < 190; i++) {
+            const y = 1 - 2 * (i + 0.5) / 190, w = i * 2.39996;
+            const n = new THREE.Vector3(Math.cos(w) * Math.sqrt(1 - y * y), y, Math.sin(w) * Math.sqrt(1 - y * y));
+            const weit = 0.78 + zufall() * 0.34;
+            const a = new THREE.Vector3(zufall() - 0.5, zufall() - 0.5, zufall() - 0.5).normalize();
+            const b = a.clone().cross(n).normalize().multiplyScalar(0.13);
+            a.multiplyScalar(0.2);
+            const m = n.clone().multiplyScalar(weit);
+            const hell = 0.5 + (weit - 0.78) * 1.5 + y * 0.18;
+            const [v1, v2, v3, v4] = [m.clone().add(a), m.clone().add(b), m.clone().sub(a), m.clone().sub(b)];
+            for (const v of [v1, v2, v3, v1, v3, v4]) ecke(v, n, hell);
         }
-        klumpen.computeVertexNormals();
-        this.laubstoff = new THREE.MeshLambertMaterial();
+        const klumpen = new THREE.BufferGeometry();
+        for (const [name, werte] of [['position', pos], ['normal', nor], ['color', far]]) klumpen.setAttribute(name, new THREE.Float32BufferAttribute(werte, 3));
+        this.laubstoff = new THREE.MeshLambertMaterial({ vertexColors: true, side: THREE.DoubleSide });
+        this.laubstoff.onBeforeCompile = s => {
+            s.fragmentShader = s.fragmentShader.replace(...BEIDSEITIG);
+        };
         this.laub = new THREE.InstancedMesh(klumpen, this.laubstoff, orte.length * 7);
         this.laubplaetze = [];
         const o = new THREE.Object3D();
@@ -213,7 +257,7 @@ export class Natur
             for (let j = 0; j < 7; j++) {
                 const w = j * 2.4 + i, r = j ? 2.3 : 0;
                 this.laubplaetze.push({ x: b.x + Math.cos(w) * r * b.g, y: (8.2 + (j ? (j % 3 - 0.8) * 1.4 : 2)) * b.g, z: b.z + Math.sin(w) * r * b.g, g: (2.3 + zufall() * 0.9) * b.g });
-                this.laub.setColorAt(i * 7 + j, c.setHSL(0.12 + zufall() * 0.12, 0.25, 0.72 + zufall() * 0.25));
+                this.laub.setColorAt(i * 7 + j, c.setHSL(0.13 + zufall() * 0.12, 0.35, 0.72 + zufall() * 0.25));
             }
         });
         this.belaubt = -1;
@@ -245,11 +289,12 @@ export class Natur
         u.uZeit.value = zeit;
         farbe('gras', tag, this.grasstoff.color);
         farbe('boden', tag, this.boden.material.color);
-        this.huegel.color.copy(this.boden.material.color).lerp(c.set('#7fa0a0'), 0.35);
+        this.huegel.color.copy(this.boden.material.color).lerp(c.set('#6f979c'), 0.3);
         farbe('laub', tag, this.laubstoff.color);
         farbe('himmel', tag, this.himmel.material.uniforms.oben.value);
         farbe('dunst', tag, this.szene.fog.color);
         this.himmel.material.uniforms.unten.value.copy(this.szene.fog.color);
+        this.himmel.material.uniforms.wolken.value = 0.5 + 0.12 * Math.cos(tag / 365 * 6.283);
         farbe('licht', tag, this.sonne.color);
         this.sonne.intensity = volk.kalt ? 2.3 : 3.1;
 

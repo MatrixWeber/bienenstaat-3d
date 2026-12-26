@@ -24,6 +24,7 @@ function holztextur()
     const t = new THREE.CanvasTexture(c);
     t.wrapS = t.wrapT = THREE.RepeatWrapping;
     t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
     return t;
 }
 
@@ -102,17 +103,20 @@ export class Beute
     {
         const r = ZELLBREITE / Math.sqrt(3);
         const wand = new THREE.ExtrudeGeometry(sechseck(r * 1.01, r * 0.84), { depth: TIEFE, bevelEnabled: false }).translate(0, 0, -TIEFE);
-        const netz = new THREE.InstancedMesh(wand, new THREE.MeshLambertMaterial(), ZELLEN.length);
+        // Zellränder fangen Licht, nach hinten wird es dunkel. Das ersetzt eine teure Umgebungsverdeckung.
+        const wp = wand.attributes.position, wn = wand.attributes.normal;
+        wand.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: wp.count }, (_, i) => Array(3).fill(wn.getZ(i) > 0.5 ? 1.18 : wp.getZ(i) > -0.1 ? 0.8 : 0.16)).flat(), 3));
+        const netz = new THREE.InstancedMesh(wand, new THREE.MeshLambertMaterial({ vertexColors: true }), ZELLEN.length);
         netz.receiveShadow = true;
         ZELLEN.forEach((z, i) => {
             lage.position.set(z.x, z.y, z.neu ? -0.06 : 0);
             lage.updateMatrix();
             netz.setMatrixAt(i, lage.matrix);
             // Altes Brutwachs ist dunkel, frisches Wachs fast weiß.
-            netz.setColorAt(i, c.set(z.neu ? '#f8e9b8' : z.zone === 'brut' ? '#a8672a' : z.zone === 'pollen' ? '#c98a37' : '#dba447').offsetHSL(0, 0, (Math.random() - 0.5) * 0.05));
+            netz.setColorAt(i, c.set(z.neu ? '#f6e3a6' : z.zone === 'brut' ? '#a8672a' : z.zone === 'pollen' ? '#c98a37' : '#dba447').offsetHSL(0, 0, (Math.random() - 0.5) * 0.05));
         });
         szene.add(netz);
-        const rueckwand = new THREE.InstancedMesh(new THREE.ShapeGeometry(sechseck(r)), new THREE.MeshLambertMaterial({ color: '#6b3f17', side: THREE.DoubleSide }), ZELLEN.length);
+        const rueckwand = new THREE.InstancedMesh(new THREE.ShapeGeometry(sechseck(r)), new THREE.MeshLambertMaterial({ color: '#3d210b', side: THREE.DoubleSide }), ZELLEN.length);
         ZELLEN.forEach((z, i) => rueckwand.setMatrixAt(i, lage.matrix.makeTranslation(z.x, z.y, -TIEFE)));
         szene.add(rueckwand);
     }
@@ -121,7 +125,7 @@ export class Beute
     {
         const r = ZELLBREITE / Math.sqrt(3) * 0.86;
         const kuppel = new THREE.SphereGeometry(r, 6, 3, 0, Math.PI * 2, 0, Math.PI / 2).rotateX(Math.PI / 2).rotateZ(Math.PI / 6);
-        this.fuellung = new THREE.InstancedMesh(kuppel, new THREE.MeshStandardMaterial({ roughness: 0.38 }), ZELLEN.length);
+        this.fuellung = new THREE.InstancedMesh(kuppel, new THREE.MeshStandardMaterial({ roughness: 0.2 }), ZELLEN.length);
         this.larven = new THREE.InstancedMesh(new THREE.TorusGeometry(0.085, 0.045, 6, 12, 4.7), new THREE.MeshStandardMaterial({ color: '#fffbef', roughness: 0.35, emissive: '#5a5040' }), BRUTZONE.length);
         this.eier = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.024, 0.11, 3, 6), new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.5, emissive: '#77726a' }), BRUTZONE.length);
         this.fuellung.receiveShadow = true;
@@ -143,12 +147,12 @@ export class Beute
 
     aktualisiere(volk)
     {
-        for (const z of ZELLEN) this.zelle(z.nr, -TIEFE + 0.01, 0.02, z.neu ? '#e8cf8c' : '#5a3412');
+        for (const z of ZELLEN) this.zelle(z.nr, -TIEFE + 0.01, 0.02, z.neu ? '#c9a55c' : '#371c09');
         const honig = Math.round(volk.honig / HONIG_MAX * HONIGZONE.length);
         // Reifer Honig ist verdeckelt, der zuletzt eingetragene noch offen und glänzend.
         HONIGZONE.slice(0, honig).forEach((z, i) => {
-            if (i < honig * 0.72) this.zelle(z.nr, -0.05, 0.28, '#f0cf86');
-            else this.zelle(z.nr, -0.2, 0.1, '#e08a06');
+            if (i < honig * 0.72) this.zelle(z.nr, -0.05, 0.28, '#e6b556');
+            else this.zelle(z.nr, -0.2, 0.1, '#d97400');
         });
         const pollen = Math.round(volk.pollen / POLLEN_MAX * POLLENZONE.length);
         POLLENZONE.slice(0, pollen).forEach(z => this.zelle(z.nr, -0.22, 0.2, POLLENFARBEN[Math.floor(this.eigen[z.nr] * POLLENFARBEN.length)]));

@@ -43,7 +43,7 @@ function stab(von, bis, dicke)
 
 // Maße für eine Körperlänge von etwa 1, danach skaliert.
 const GESTALTEN = {
-    arbeiterin: { groesse: 0.64, hinten: [0.15, 0.145, 0.29], brust: 0.155, kopf: [0.115, 0.11, 0.08], auge: [0.035, 0.07, 0.05], augeX: 0.095, baender: 5, hell: '#e39a2d', dunkel: '#33200f', pelz: '#b98b4a', fluegel: 0.5 },
+    arbeiterin: { groesse: 0.64, hinten: [0.15, 0.145, 0.29], brust: 0.155, kopf: [0.115, 0.11, 0.08], auge: [0.035, 0.07, 0.05], augeX: 0.095, baender: 5, hell: '#e39a2d', dunkel: '#33200f', pelz: '#c79a52', fluegel: 0.5 },
     drohn: { groesse: 0.86, hinten: [0.205, 0.185, 0.29], brust: 0.2, kopf: [0.15, 0.14, 0.09], auge: [0.08, 0.115, 0.08], augeX: 0.075, baender: 4, hell: '#a8702a', dunkel: '#1d130b', pelz: '#8a6c3f', fluegel: 0.6 },
     koenigin: { groesse: 1.12, hinten: [0.13, 0.13, 0.42], brust: 0.135, kopf: [0.095, 0.095, 0.075], auge: [0.03, 0.055, 0.045], augeX: 0.08, baender: 5, hell: '#c96f1e', dunkel: '#6a3512', pelz: '#7d5427', fluegel: 0.38 },
 };
@@ -85,6 +85,9 @@ function fluegelform(g)
     for (const s of [-1, 1]) for (const [laenge, breite, z] of [[1, 0.17, 0.1], [0.72, 0.13, 0.02]]) {
         const f = new THREE.CircleGeometry(1, 14).rotateX(-Math.PI / 2).scale(g.fluegel * laenge / 2, 1, breite).translate(g.fluegel * laenge / 2, 0, 0);
         const n = f.attributes.position.count;
+        // Zur Wurzel hin schmal, zur Spitze hin breit
+        const p = f.attributes.position;
+        for (let i = 0; i < n; i++) p.setZ(i, p.getZ(i) * (0.4 + 0.85 * p.getX(i) / (g.fluegel * laenge)));
         f.setAttribute('seite', new THREE.BufferAttribute(new Float32Array(n).fill(s), 1));
         f.setAttribute('wurzel', new THREE.BufferAttribute(new Float32Array(n).fill(z), 1));
         teile.push(f);
@@ -94,41 +97,66 @@ function fluegelform(g)
 
 function koerperstoff()
 {
-    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.62 });
+    const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42 });
     m.onBeforeCompile = s => {
         Object.assign(s.uniforms, uniforms);
         s.vertexShader = s.vertexShader
             .replace('#include <common>', `#include <common>
                 attribute vec3 aMarke; attribute vec4 aZustand; attribute float teil, bein;
-                uniform float uZeit; varying vec3 vMarke; varying float vTeil;`)
+                uniform float uZeit; varying vec3 vMarke, vOrt; varying float vTeil, vOben;`)
             .replace('#include <begin_vertex>', `#include <begin_vertex>
-                vMarke = aMarke; vTeil = teil;
+                vMarke = aMarke; vTeil = teil; vOrt = position; vOben = normal.y;
                 if (teil > 1.5) transformed = mix(vec3(0.0, 0.12, 0.0), transformed, aZustand.z);
                 transformed.z += bein * sin(uZeit * 20.0 + aZustand.w) * 0.055 * aZustand.y;
                 transformed.y += abs(bein) * aZustand.x * 0.05;`);
         s.fragmentShader = s.fragmentShader
             .replace('#include <common>', `#include <common>
-                uniform float uMarken; varying vec3 vMarke; varying float vTeil;`)
+                uniform float uMarken; varying vec3 vMarke, vOrt; varying float vTeil, vOben;
+                float streu(vec3 p) { return fract(sin(dot(floor(p), vec3(12.9898, 78.233, 37.719))) * 43758.5453); }`)
             .replace('#include <color_fragment>', `#include <color_fragment>
-                if (vTeil > 0.5 && vTeil < 1.5) diffuseColor.rgb = mix(diffuseColor.rgb, vMarke, 0.92 * uMarken);`)
+                bool brust = vTeil > 0.5 && vTeil < 1.5;
+                if (brust) {
+                    // Pelz mit farbigem Rücken. Aus der Ferne verschwindet die Körnung, sonst flimmert sie.
+                    diffuseColor.rgb = mix(diffuseColor.rgb, vMarke, 0.95 * uMarken * smoothstep(0.66, 0.84, vOben));
+                    float fein = clamp(1.0 - length(fwidth(vOrt)) * 70.0, 0.0, 1.0);
+                    diffuseColor.rgb *= mix(1.0, 0.62 + 0.6 * streu(vOrt * vec3(150.0, 60.0, 150.0)), fein);
+                }`)
+            .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+                if (brust) roughnessFactor = 1.0;`)
             .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
                 float rand = 1.0 - max(dot(normalize(vViewPosition), normal), 0.0);
-                totalEmissiveRadiance += diffuseColor.rgb * (rand * rand * 0.35 + (vTeil > 0.5 && vTeil < 1.5 ? 0.22 * uMarken : 0.0));`);
+                totalEmissiveRadiance += diffuseColor.rgb * (rand * rand * (brust ? 0.6 : 0.2) + (brust ? 0.2 * uMarken : 0.0));`);
     };
     return m;
 }
 
 function fluegelstoff()
 {
-    const m = new THREE.MeshStandardMaterial({ color: '#e8f1f5', transparent: true, opacity: 0.42, roughness: 0.25, side: THREE.DoubleSide, depthWrite: false });
+    const m = new THREE.MeshPhongMaterial({ color: '#fff6e2', transparent: true, shininess: 90, specular: '#8a8f94', side: THREE.DoubleSide, forceSinglePass: true, depthWrite: false });
     m.onBeforeCompile = s => {
         s.uniforms.uZeit = uniforms.uZeit;
         s.vertexShader = s.vertexShader
-            .replace('#include <common>', '#include <common>\nattribute vec4 aZustand; attribute float seite, wurzel; uniform float uZeit; uniform float uG;')
+            .replace('#include <common>', '#include <common>\nattribute vec4 aZustand; attribute float seite, wurzel; uniform float uZeit; uniform float uG; varying vec2 vFl; varying float vSchlag;')
             .replace('#include <begin_vertex>', `
+                vFl = uv; vSchlag = aZustand.x;
                 float a = mix(1.22 - wurzel * 1.5, 0.1, aZustand.x), b = 0.06 + wurzel * 0.3 + aZustand.x * sin(uZeit * 75.0 + aZustand.w) * 0.85;
                 vec3 t = vec3(position.x * cos(a) + position.z * sin(a), 0.0, position.z * cos(a) - position.x * sin(a));
                 vec3 transformed = vec3(seite * (0.07 * uG + t.x * cos(b)), t.x * sin(b) + 0.36 * uG, t.z + wurzel * uG);`);
+        s.fragmentShader = s.fragmentShader
+            .replace('#include <common>', '#include <common>\nvarying vec2 vFl; varying float vSchlag;')
+            .replace('#include <color_fragment>', `
+                // Adern: fächerförmig ab der Wurzel, dazu Queradern und ein fester Rand
+                float faecher = abs(fract((vFl.y - 0.5) / (vFl.x + 0.25) * 4.5) - 0.5);
+                float quer = abs(fract(vFl.x * 3.2 + abs(vFl.y - 0.5) * 1.6) - 0.5);
+                float saum = length(vFl - 0.5) * 2.0;
+                float ader = max(max(1.0 - smoothstep(0.03, 0.09, faecher), (1.0 - smoothstep(0.02, 0.06, quer)) * 0.7), smoothstep(0.88, 0.96, saum));
+                float nah = clamp(1.0 - length(fwidth(vFl)) * 9.0, 0.0, 1.0);
+                ader *= nah * (1.0 - vSchlag);
+                diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.2, 0.11, 0.05), ader);
+                diffuseColor.a = 0.15 + ader * 0.5;`)
+            .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>
+                float streif = 1.0 - abs(dot(normalize(vViewPosition), normal));
+                totalEmissiveRadiance += (0.5 + 0.5 * cos(6.28 * (streif * 1.6 + vFl.x + vec3(0.0, 0.33, 0.67)))) * 0.1 * nah * (1.0 - ader);`);
         s.uniforms.uG = m.userData.uG;
     };
     return m;

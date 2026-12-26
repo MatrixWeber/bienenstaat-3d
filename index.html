@@ -19,6 +19,7 @@
         <details class="brett blau" id="volk" open>
             <summary>Das Volk</summary>
             <p class="gesamt"><output id="gesamt"></output><span>Bienen</span></p>
+            <p class="klein">Jede sichtbare steht für etwa 50 echte.</p>
             <ul id="gruppen"></ul>
             <h3>Brut</h3>
             <div id="brut" class="dreier"></div>
@@ -27,7 +28,6 @@
             <h3>Verlauf, letzte 12 Monate</h3>
             <svg id="kurve" viewBox="0 0 240 64" preserveAspectRatio="none" role="img" aria-label="Verlauf von Bienenzahl, Brut und Honig"></svg>
             <p class="legende"><i style="--f:#fff"></i>Bienen <i style="--f:#ff9d5c"></i>Brut <i style="--f:#ffd21f"></i>Honig</p>
-            <p class="klein">Eine sichtbare Biene steht für etwa 50 echte. Klick auf eine Zeile sucht eine passende Biene.</p>
         </details>
         <details class="brett blau" id="ereignisse" open>
             <summary>Ereignisse</summary>
@@ -40,18 +40,29 @@
         <details class="brett kalk" id="wissen" open>
             <summary>So funktioniert der Bienenstaat</summary>
             <div class="text">
-                <h3>Wer hat das Sagen?</h3>
+                <details name="wissen" open>
+                    <summary>Wer hat das Sagen?</summary>
                 <p><strong>Niemand.</strong> Die Königin befiehlt nicht. Sie legt Eier, und ihr Duft zeigt dem Volk: „Ich bin da.“ Was zu tun ist, entscheidet jede Arbeiterin nach Alter und Bedarf. Zusammen ergibt das Ordnung ohne Chefin.</p>
-                <h3>Drei Kasten</h3>
+                </details>
+                <details name="wissen">
+                    <summary>Drei Kasten</summary>
                 <dl id="kasten"></dl>
-                <h3>Ein Leben, fünf Aufgaben</h3>
+                </details>
+                <details name="wissen">
+                    <summary>Ein Leben, fünf Aufgaben</summary>
                 <div id="leben"></div>
                 <p>Die Tage sind der Regelfall. Fehlen Sammlerinnen, fliegen jüngere Bienen früher aus. Fehlen Ammen, übernehmen ältere wieder die Brutpflege.</p>
-                <h3>Winterbienen</h3>
+                </details>
+                <details name="wissen">
+                    <summary>Winterbienen</summary>
                 <p>Arbeiterinnen aus dem Herbst leben mehrere Monate statt etwa sechs Wochen. Sie wärmen sich in der Wintertraube und ziehen im Frühling die erste neue Brut auf.</p>
-                <h3>Schwänzeltanz</h3>
+                </details>
+                <details name="wissen">
+                    <summary>Schwänzeltanz</summary>
                 <p>Eine Sammlerin zeigt den anderen den Weg. Der <strong>Winkel zur Senkrechten</strong> auf der Wabe ist der Winkel zwischen <strong>Sonne und Futter</strong> draußen. Je länger sie schwänzelt, desto weiter ist es.</p>
-                <h3>Was hier vereinfacht ist</h3>
+                </details>
+                <details name="wissen">
+                    <summary>Was hier vereinfacht ist</summary>
                 <ul>
                     <li>Das ist ein Lernmodell, keine Vorhersage. Zahlen zeigen Größenordnungen.</li>
                     <li>Die Blumenfelder liegen viel näher als in Wirklichkeit.</li>
@@ -60,6 +71,7 @@
                     <li>Es fehlen: Tag und Nacht, Schwärmen, Krankheiten und die <strong>Varroamilbe</strong>, die größte Gefahr für echte Völker bei uns.</li>
                     <li>Die „Hitzekugel“ gegen Hornissen beherrscht vor allem die Östliche Honigbiene, deshalb fehlt sie hier.</li>
                 </ul>
+                </details>
             </div>
         </details>
     </aside>
@@ -100,6 +112,7 @@
         <p>Es ist Frühsommer. Vor dir liegt ein aufgeschnittener Bienenstock mit rund 30.000 Bienen, und keine von ihnen gibt Befehle.</p>
         <ul>
             <li><strong>Klick auf eine Biene</strong> und erfahre, wie alt sie ist und was sie gerade tut.</li>
+            <li><strong>Klick auf eine Gruppe</strong> links, und die Kamera sucht dir eine passende Biene.</li>
             <li><strong>Ziehen</strong> dreht die Ansicht, <strong>Scrollen</strong> zoomt.</li>
             <li><strong>Begleite eine Sammlerin</strong> vom Tanz bis zur Blüte.</li>
         </ul>

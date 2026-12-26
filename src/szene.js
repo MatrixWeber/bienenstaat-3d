@@ -27,6 +27,18 @@ export class Szene
         this.steuerung.target.copy(START.ziel);
 
         this.natur = new Natur(this.szene);
+        // Kleine Kunstumgebung, damit Honig, Panzer und Flügel etwas zu spiegeln haben
+        const studio = new THREE.Scene();
+        studio.add(new THREE.Mesh(new THREE.SphereGeometry(10, 24, 12), new THREE.ShaderMaterial({
+            side: THREE.BackSide, vertexShader: 'varying vec3 r; void main() { r = position / 10.0; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+            fragmentShader: `varying vec3 r; void main() {
+                vec3 f = mix(vec3(0.2, 0.22, 0.08), vec3(0.5, 0.72, 0.95), smoothstep(-0.08, 0.12, r.y));
+                gl_FragColor = vec4(f + vec3(9.0, 7.6, 5.2) * smoothstep(0.93, 0.97, dot(r, normalize(vec3(-0.35, 0.75, 0.6)))), 1.0); }`,
+        })));
+        const pmrem = new THREE.PMREMGenerator(this.renderer);
+        this.szene.environment = pmrem.fromScene(studio, 0.02).texture;
+        this.szene.environmentIntensity = 0.45;
+        pmrem.dispose();
         this.beute = new Beute(this.szene);
         this.bienen = new Bienenbild(this.szene);
         this.hornissen = new THREE.InstancedMesh(hornissenform(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, side: THREE.DoubleSide }), 3);
@@ -34,7 +46,7 @@ export class Szene
         this.hornissen.castShadow = true;
         this.szene.add(this.hornissen);
 
-        this.fuellicht = new THREE.PointLight('#ffd9a0', 90, 34, 1.6);
+        this.fuellicht = new THREE.PointLight('#ffcf8c', 70, 34, 1.6);
         this.fuellicht.position.set(-2, 9, 11);
         this.szene.add(this.fuellicht);
 
