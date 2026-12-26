@@ -1,6 +1,10 @@
 @font-face { font-family: 'Gabarito'; src: url('@fontsource/gabarito/files/gabarito-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
 @font-face { font-family: 'Atkinson'; src: url('@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2'); }
 @font-face { font-family: 'Atkinson'; src: url('@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+/* Beide Schriften kennen kein Kyrillisch, das liefert Nunito. */
+@font-face { font-family: 'Gabarito'; src: url('@fontsource/nunito/files/nunito-cyrillic-700-normal.woff2') format('woff2'); font-weight: 700; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Atkinson'; src: url('@fontsource/nunito/files/nunito-cyrillic-400-normal.woff2') format('woff2'); font-weight: 400; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
+@font-face { font-family: 'Atkinson'; src: url('@fontsource/nunito/files/nunito-cyrillic-700-normal.woff2') format('woff2'); font-weight: 700; unicode-range: U+0301, U+0400-045F, U+0490-0491, U+04B0-04B1, U+2116; }
 
 /* Bemalte Bretter wie an alten Bienenkästen: jede Tafel hat ihre eigene Farbe. */
 :root {
@@ -39,6 +43,10 @@ button:disabled { cursor: default; opacity: 0.55; }
 header { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 8px 14px 10px; border-radius: 3px; background: var(--kalk); }
 h1 { font-size: 28px; }
 #ansicht { padding: 4px 0; text-decoration: underline; text-underline-offset: 3px; }
+.sprachen { display: flex; gap: 2px; }
+.sprachen button { min-width: 34px; padding: 4px 6px; border-radius: 3px; font-size: 14px; font-weight: 700; }
+.sprachen button:hover { background: #dcecf5; }
+.sprachen button[aria-pressed='true'] { background: var(--tinte); color: #fff; }
 
 #links { position: fixed; top: 16px; left: 18px; bottom: calc(var(--pult, 110px) + 24px); width: 256px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
 #rechts { position: fixed; top: 16px; right: 18px; bottom: calc(var(--pult, 110px) + 24px); width: 312px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
@@ -48,7 +56,7 @@ summary { padding: 8px 14px; font-size: 18px; cursor: pointer; }
 #volk > :not(summary) { margin-left: 14px; margin-right: 14px; }
 #volk h3 { font-size: 14px; margin-top: 6px; }
 #volk .klein { margin-top: 0; margin-bottom: 0; }
-.gesamt { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.gesamt { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin-bottom: 4px; }
 .gesamt output { font-size: 30px; font-variant-numeric: tabular-nums; }
 
 #gruppen { list-style: none; padding: 0; margin-top: 0; }
@@ -85,7 +93,7 @@ summary { padding: 8px 14px; font-size: 18px; cursor: pointer; }
 #karte dd[data-feld='status'] { min-height: 42px; }
 .hinweis { font-size: 14px; }
 .hinweis:empty { display: none; }
-.haupt, dialog button { background: var(--blau); color: #fff; padding: 8px 14px; border-radius: 3px; font-weight: 700; }
+.haupt, dialog form button { background: var(--blau); color: #fff; padding: 8px 14px; border-radius: 3px; font-weight: 700; }
 .haupt { width: 100%; }
 
 #wissen { min-height: 38px; overflow: auto; }
@@ -146,7 +154,7 @@ dialog h2 { font-size: 28px; margin-bottom: 10px; }
 dialog ul { padding-left: 20px; }
 dialog li { margin-bottom: 5px; }
 dialog form { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
-dialog button + button { background: var(--gelb); color: var(--tinte); }
+dialog form button + button { background: var(--gelb); color: var(--tinte); }
 
 /* Einfache Ansicht: wenige große Schilder, die übrigen Tafeln bleiben eingeklappt. */
 .einfach .profi, body:not(.einfach) .nur-einfach { display: none !important; }
@@ -183,7 +191,7 @@ body:not(.einfach) #taten { display: grid; grid-template-columns: repeat(3, auto
 #leben-weg { list-style: none; margin: 0 0 12px; padding: 0 0 12px; display: grid; grid-template-columns: repeat(8, 1fr); text-align: center; font-size: 16px; color: #5b564d; background: linear-gradient(var(--gelb) 0 0) bottom left / calc(100% * var(--w, 0)) 9px no-repeat, linear-gradient(#d9d5c8 0 0) bottom left / 100% 9px no-repeat; }
 #leben-weg .fertig { color: var(--tinte); }
 #leben-weg .jetzt { color: var(--tinte); font-weight: 700; }
-.erzaehlung { display: grid; grid-template-columns: 150px 1fr auto; gap: 20px; align-items: center; }
+.erzaehlung { display: grid; grid-template-columns: minmax(150px, auto) 1fr auto; gap: 20px; align-items: center; }
 .erzaehlung h2 { font-size: 30px; }
 #leben-text { font-size: 20px; line-height: 1.35; margin: 0; min-height: 81px; display: flex; align-items: center; }
 .erzaehlung .gruppe { flex-direction: column; }
@@ -191,9 +199,10 @@ body:not(.einfach) #taten { display: grid; grid-template-columns: repeat(3, auto
 .gross { font-size: 19px; }
 .maskottchen { width: 132px; height: 92px; float: right; margin: -6px -4px 0 12px; }
 .tasten { clear: both; display: flex; gap: 14px; align-items: center; margin-top: 14px; }
-.tasten span { display: flex; gap: 3px; }
+.tasten span:has(kbd) { display: flex; gap: 3px; }
 kbd { font: 700 18px/30px 'Atkinson', sans-serif; width: 32px; text-align: center; background: #fff; border: 2px solid var(--tinte); border-bottom-width: 4px; border-radius: 4px; }
-#start button { font-size: 19px; padding: 12px 18px; }
+#start form button { font-size: 19px; padding: 12px 18px; }
+#start .sprachen { margin: -8px 0 12px -6px; }
 #wer { width: min(680px, calc(100vw - 24px)); }
 #wer .wege { display: block; margin-top: 12px; }
 .wege div { display: grid; grid-template-columns: 1fr 14px 1.5fr 14px 160px; gap: 8px; align-items: center; margin-bottom: 8px; text-align: center; }
@@ -231,7 +240,8 @@ kbd { font: 700 18px/30px 'Atkinson', sans-serif; width: 32px; text-align: cente
     #rechts { top: 8px; right: 8px; width: calc(50vw - 12px); }
     #untertitel { font-size: 15px; }
     summary { font-size: 15px; padding: 7px 10px; }
-    #karte { position: fixed; left: 8px; right: 8px; bottom: calc(var(--pult, 110px) + 16px); }
+    #karte { position: fixed; left: 8px; right: 8px; bottom: calc(var(--pult, 110px) + 16px); max-height: calc(100dvh - var(--pult, 110px) - 140px); overflow: auto; }
+    body:has(#karte:not([hidden])) #links > details { display: none; }
     #jahr { white-space: normal; }
     .einfach { font-size: 15px; }
     .einfach #links { width: auto; right: 8px; max-width: none; bottom: auto; }
@@ -240,7 +250,9 @@ kbd { font: 700 18px/30px 'Atkinson', sans-serif; width: 32px; text-align: cente
     #bewohner strong, #bewohner b { font-size: 14px; display: block; }
     #bewohner small { display: none; }
     .einfach .gruppe button { padding: 8px 9px; }
-    body:not(.einfach) #taten { grid-template-columns: repeat(2, 1fr); }
+    body:not(.einfach) #taten { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    body:not(.einfach) #taten button { white-space: normal; }
+    #gruppen, #wissen .text { font-size: 13px; hyphens: auto; overflow-wrap: anywhere; }
     .einfach #untertitel { font-size: 16px; }
     #leben-tafel { padding: 10px 12px; bottom: 8px; }
     #leben-weg { font-size: 0; }

@@ -12,6 +12,7 @@
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^6.0.0",
     "@fontsource/gabarito": "^6.0.0",
+    "@fontsource/nunito": "^6.0.0",
     "three": "^0.188.0"
   },
   "devDependencies": {

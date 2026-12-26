@@ -1,13 +1,13 @@
 <!doctype html>
-<html lang="de">
+<html lang="en">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="description" content="Interaktives Lernmodell: wie ein Honigbienenvolk sich organisiert.">
-    <title>Bienenstaat 3D – Die Hierarchie des Stocks</title>
+    <meta name="description" content="Interactive learning model: how a honeybee colony organises itself.">
+    <title>Bienenstaat 3D – Life in the Beehive</title>
     <link rel="icon" href="data:,">
 </head>
-<body class="einfach">
+<body class="einfach" style="visibility: hidden">
     <canvas id="szene" aria-label="3D-Ansicht des Bienenvolks. Alle Gruppen sind auch über die Liste „Das Volk“ erreichbar."></canvas>
 
     <svg width="0" height="0" aria-hidden="true" class="vorlage">
@@ -26,11 +26,12 @@
         <header>
             <h1>Bienenstaat 3D</h1>
             <button id="ansicht" type="button">Mehr zeigen</button>
+            <div class="sprachen" role="group" aria-label="Sprache"></div>
         </header>
         <section id="bewohner" class="nur-einfach" aria-label="Wer wohnt hier? Klick, um eine Biene zu sehen"></section>
         <details class="brett blau profi" id="volk" open>
             <summary>Das Volk</summary>
-            <p class="gesamt"><output id="gesamt"></output><span>Bienen</span></p>
+            <p class="gesamt"><output id="gesamt"></output><span>Bienen insgesamt</span></p>
             <p class="klein">Jede sichtbare steht für etwa 50 echte.</p>
             <ul id="gruppen"></ul>
             <h3>Brut</h3>
@@ -39,7 +40,7 @@
             <div id="vorrat"></div>
             <h3>Verlauf, letzte 12 Monate</h3>
             <svg id="kurve" viewBox="0 0 240 64" preserveAspectRatio="none" role="img" aria-label="Verlauf von Bienenzahl, Brut und Honig"></svg>
-            <p class="legende"><i style="--f:#fff"></i>Bienen <i style="--f:#ff9d5c"></i>Brut <i style="--f:#ffd21f"></i>Honig</p>
+            <p class="legende"><i style="--f:#fff"></i><span>Bienen</span> <i style="--f:#ff9d5c"></i><span>Brut</span> <i style="--f:#ffd21f"></i><span>Honig</span></p>
         </details>
         <details class="brett blau profi" id="ereignisse" open>
             <summary>Ereignisse</summary>
@@ -129,9 +130,9 @@
                 <button id="uebersicht" type="button">Alles sehen</button>
             </div>
             <div class="haken profi">
-                <label><input type="checkbox" id="z-farben" checked> Aufgabenfarben</label>
-                <label><input type="checkbox" id="z-duft" checked> Königinnenduft</label>
-                <label><input type="checkbox" id="z-tanz"> Tanzwinkel</label>
+                <label><input type="checkbox" id="z-farben" checked> <span>Aufgabenfarben</span></label>
+                <label><input type="checkbox" id="z-duft" checked> <span>Königinnenduft</span></label>
+                <label><input type="checkbox" id="z-tanz"> <span>Tanzwinkel</span></label>
             </div>
         </div>
     </section>
@@ -143,19 +144,20 @@
     </div>
 
     <dialog id="start" class="brett kalk" aria-labelledby="start-titel">
+        <div class="sprachen" role="group" aria-label="Sprache"></div>
         <svg class="maskottchen" aria-hidden="true"><use href="#biene"/></svg>
         <h2 id="start-titel">Hallo im Bienenstock!</h2>
         <p>Hier wohnen etwa 30.000 Bienen. Klick eine an und schau, was sie gerade macht.</p>
-        <p class="tasten"><span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span> Mit den Pfeiltasten bewegst du dich. Mit der Maus drehst du, mit dem Mausrad gehst du näher heran.</p>
+        <p class="tasten"><span><kbd>←</kbd><kbd>↑</kbd><kbd>↓</kbd><kbd>→</kbd></span><span>Mit den Pfeiltasten bewegst du dich. Mit der Maus drehst du, mit dem Mausrad gehst du näher heran.</span></p>
         <form method="dialog"><button value="leben" autofocus>Ein Bienenleben ansehen</button><button id="los" value="">Selbst entdecken</button></form>
     </dialog>
     <dialog id="wer" class="brett kalk" aria-labelledby="wer-titel">
         <h2 id="wer-titel">Wer bestimmt hier?</h2>
         <p class="gross"><strong>Niemand!</strong> Auch die Königin gibt keine Befehle. Schon Ei und Futter entscheiden, was aus einer Biene wird:</p>
         <form method="dialog" class="wege">
-            <div><b>Befruchtetes Ei</b><i>+</i><b class="royal">nur Königinnenfutter</b><i>=</i><button value="koenigin"><svg class="lang" aria-hidden="true"><use href="#biene"/></svg>Königin</button></div>
-            <div><b>Befruchtetes Ei</b><i>+</i><b class="pollen">erst Futtersaft, dann Pollen und Honig</b><i>=</i><button value="arbeiterin"><svg aria-hidden="true"><use href="#biene"/></svg>Arbeiterin</button></div>
-            <div><b class="leer">Unbefruchtetes Ei</b><i>+</i><b class="pollen">erst Futtersaft, dann Pollen und Honig</b><i>=</i><button value="drohn"><svg class="dick" aria-hidden="true"><use href="#biene"/></svg>Drohn</button></div>
+            <div><b>Befruchtetes Ei</b><i>+</i><b class="royal">nur Königinnenfutter</b><i>=</i><button value="koenigin"><svg class="lang" aria-hidden="true"><use href="#biene"/></svg><span>Königin</span></button></div>
+            <div><b>Befruchtetes Ei</b><i>+</i><b class="pollen">erst Futtersaft, dann Pollen und Honig</b><i>=</i><button value="arbeiterin"><svg aria-hidden="true"><use href="#biene"/></svg><span>Arbeiterin</span></button></div>
+            <div><b class="leer">Unbefruchtetes Ei</b><i>+</i><b class="pollen">erst Futtersaft, dann Pollen und Honig</b><i>=</i><button value="drohn"><svg class="dick" aria-hidden="true"><use href="#biene"/></svg><span>Drohn</span></button></div>
             <h3>Und wer verteilt die Arbeit?</h3>
             <p>Auch niemand. Jede Arbeiterin wechselt ihre Aufgabe, wenn sie älter wird. Außerdem riecht und fühlt sie, was fehlt. Haben die Larven Hunger, wird gefüttert. Fehlen Sammlerinnen, fliegen jüngere früher los.</p>
             <button value="" class="zu" autofocus>Alles klar</button>
@@ -163,7 +165,7 @@
     </dialog>
     <dialog id="lebensende" class="brett kalk" aria-labelledby="lebensende-titel">
         <h2 id="lebensende-titel">Das war Binas Leben</h2>
-        <p class="gross">Vom Ei bis zum letzten Flug waren es <strong><output id="lebensende-tage"></output> Tage</strong>.</p>
+        <p class="gross" id="lebensende-tage"></p>
         <p>Sie hat geputzt, gefüttert, gebaut, aufgepasst und gesammelt. Allein schafft eine Biene in ihrem ganzen Leben weniger als einen Teelöffel Honig. Zusammen schaffen sie viele Gläser voll.</p>
         <p>Und im Stock schlüpft schon die nächste Biene.</p>
         <form method="dialog"><button value="" autofocus>Weiter umsehen</button><button value="nochmal">Noch einmal</button></form>

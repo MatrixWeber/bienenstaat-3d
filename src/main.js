@@ -4,6 +4,8 @@ import { FARBEN, uniforms } from './bienen.js';
 import { KUGELORT, Schwarm, SCHWARMAST } from './bewegung.js';
 import { KAPITEL, kapitelAm, SCHLUPFTAG } from './leben.js';
 import { Szene } from './szene.js';
+import { aktuelleSprache, setzeSprache, SPRACHEN, t, tage, zahl } from './sprache.js';
+import { TEXTE } from './texte.js';
 import { ZELLEN } from './wabe.js';
 import { Vector3 } from 'three';
 
@@ -65,19 +67,32 @@ const WARUM = {
     sammeln: 'Niemand. Ältere Bienen fliegen aus, denn sie kennen den Weg. Tänze zeigen ihnen, wo es Futter gibt.',
     winter: 'Niemand. Sie schlüpfte im Herbst, als es kaum noch Larven zu füttern gab.',
 };
-const MONATE = ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'];
 
 const $ = id => document.getElementById(id);
-const zahl = n => Math.round(n).toLocaleString('de-DE');
-const kg = n => n.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-const datum = tag => new Date(2025, 0, Math.floor(tag)).toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
-const saison = t => t < 60 || t >= 335 ? 'Winter' : t < 152 ? 'Frühling' : t < 244 ? 'Sommer' : 'Herbst';
+const ganz = n => zahl(n, { maximumFractionDigits: 0 });
+const kg = n => zahl(n, { style: 'unit', unit: 'kilogram', minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const datum = tag => new Date(2025, 0, Math.floor(tag)).toLocaleDateString(aktuelleSprache(), { day: 'numeric', month: 'long' });
+const saison = tag => tag < 60 || tag >= 335 ? 'Winter' : tag < 152 ? 'Frühling' : tag < 244 ? 'Sommer' : 'Herbst';
 const kasteVon = b => b.kaste === 'arbeiterin' ? b.aufgabe : b.kaste;
+
+/** Zeigt einen deutschen Satz übersetzt an und merkt ihn sich für den Sprachwechsel. */
+function setze(e, satz, werte)
+{
+    e.satz = satz;
+    e.werte = werte;
+    const text = t(satz, werte);
+    if (text.includes('<strong>')) e.innerHTML = text;
+    else if (e.textContent !== text) e.textContent = text;
+}
+for (const e of document.body.querySelectorAll('*')) {
+    if (Object.hasOwn(TEXTE, e.innerHTML)) e.satz = e.innerHTML;
+    e.beschriftung = e.getAttribute('aria-label');
+}
 
 function element(typ, text, klasse)
 {
     const e = document.createElement(typ);
-    if (text !== undefined) e.textContent = text;
+    if (text !== undefined) setze(e, text);
     if (klasse) e.className = klasse;
     return e;
 }
@@ -145,7 +160,8 @@ function zeigeUntertitel(text, dauer)
 {
     clearTimeout(untertitelUhr);
     const u = $('untertitel');
-    if (u.textContent !== text || u.hidden) { u.textContent = text; u.hidden = false; }
+    setze(u, text);
+    u.hidden = false;
     if (dauer) untertitelUhr = setTimeout(() => { u.hidden = true; }, dauer);
 }
 
@@ -154,7 +170,7 @@ function setzeNacht(an)
     if (an === szene.nacht) return;
     szene.nacht = an;
     schwarm.setzeNacht(an);
-    $('nacht').textContent = an ? 'Tag machen' : 'Nacht machen';
+    setze($('nacht'), an ? 'Tag machen' : 'Nacht machen');
     $('nacht').setAttribute('aria-pressed', an);
     if (an) zeigeUntertitel(volk.kalt ? 'Nacht im Winter. Die Bienen wärmen sich in der Traube.' : 'Gute Nacht! Die Sammlerinnen schlafen. Im Stock füttern die Ammenbienen im Dunkeln weiter.', 7000);
 }
@@ -216,9 +232,9 @@ function erzaehle(dt)
         if (leben.k.brut) return;
     }
     if (leben.k.ursache) {
-        $('leben-text').textContent = 'Bina ist alt und müde. Ihr Leben geht zu Ende.';
+        setze($('leben-text'), 'Bina ist alt und müde. Ihr Leben geht zu Ende.');
         if ((leben.ende = (leben.ende ?? 0) + dt) < 4) return;
-        $('lebensende-tage').textContent = Math.round(SCHLUPFTAG + leben.k.biene.alter);
+        setze($('lebensende-tage'), 'Vom Ei bis zum letzten Flug: {tage}.', { tage: Math.round(SCHLUPFTAG + leben.k.biene.alter) });
         beendeLeben();
         $('lebensende').showModal();
         return;
@@ -234,7 +250,7 @@ function erzaehle(dt)
             li.className = i < jetzt ? 'fertig' : i === jetzt ? 'jetzt' : '';
             if (i === jetzt) li.setAttribute('aria-current', 'step'); else li.removeAttribute('aria-current');
         });
-        $('leben-titel').textContent = kapitel.name;
+        setze($('leben-titel'), kapitel.name);
     }
     if (tempo) leben.zeit += dt;
     // Wer sich mit Pfeiltasten oder Maus umsieht, kehrt nach kurzer Ruhe zu Bina zurück.
@@ -243,9 +259,8 @@ function erzaehle(dt)
     if (!leben.k.brut) szene.abstand += ((leben.k.ort === 'luft' ? 8 : 4.2) - szene.abstand) * Math.min(1, dt);
     const { phase } = leben.k;
     const unterwegs = kapitel.id === 'sammeln' && leben.zeit > 7 && TOURTEXTE[phase === 'tanz' && !leben.k.tanz?.laeuft ? 'suche' : phase];
-    const text = unterwegs || kapitel.text;
-    if ($('leben-text').textContent !== text) $('leben-text').textContent = text;
-    $('leben-tag').textContent = `Tag ${Math.floor(tag) + 1}`;
+    setze($('leben-text'), unterwegs || kapitel.text);
+    setze($('leben-tag'), 'Tag {n}', { n: Math.floor(tag) + 1 });
     $('leben-weg').style.setProperty('--w', (KAPITEL.indexOf(kapitel) + Math.min(1, (tag - kapitel.von) / (kapitel.bis - kapitel.von))) / KAPITEL.length);
 }
 
@@ -253,8 +268,7 @@ function pruefeAuswahl()
 {
     if (!auswahl) return;
     if (auswahl.ursache) {
-        const b = auswahl.biene;
-        meldung = { titel: NAMEN[kasteVon(b)], text: `${TODESURSACHEN[auswahl.ursache]} Alter: ${b.kaste === 'koenigin' ? 'über ein Jahr' : `${Math.floor(b.alter) + 1} Tage`}.` };
+        meldung = { b: auswahl.biene, ursache: auswahl.ursache };
         beendeFolgen();
         auswahl = null;
         zeichneKarte();
@@ -273,8 +287,8 @@ function pruefeAuswahl()
 
 function altertext(b)
 {
-    if (b.kaste !== 'koenigin') return `Tag ${Math.floor(b.alter) + 1}`;
-    return b.alter < 200 ? `Tag ${Math.floor(b.alter) + 1}` : b.alter < 730 ? 'über 1 Jahr' : `über ${Math.floor(b.alter / 365)} Jahre`;
+    if (b.kaste !== 'koenigin' || b.alter < 200) return t('Tag {n}', { n: Math.floor(b.alter) + 1 });
+    return b.alter < 730 ? t('über 1 Jahr') : t('über {n} Jahre', { n: Math.floor(b.alter / 365) });
 }
 
 function zeichneKarte()
@@ -284,12 +298,16 @@ function zeichneKarte()
     karte.replaceChildren();
     if (karte.hidden) return;
     const kopf = element('div', undefined, 'kopf');
-    const titel = element('h2', meldung?.titel ?? NAMEN[kasteVon(auswahl.biene)]);
+    const titel = element('h2', NAMEN[kasteVon(meldung?.b ?? auswahl.biene)]);
     kopf.append(titel);
     const zu = knopf('×', () => waehle(null), kopf);
-    zu.setAttribute('aria-label', 'Karte schließen');
+    zu.setAttribute('aria-label', t('Karte schließen'));
     karte.append(kopf);
-    if (meldung) { karte.append(element('p', meldung.text)); return; }
+    if (meldung) {
+        const alter = meldung.b.kaste === 'koenigin' ? altertext(meldung.b) : tage(Math.floor(meldung.b.alter) + 1);
+        karte.append(element('p', `${t(TODESURSACHEN[meldung.ursache])} ${t('Alter: {alter}.', { alter })}`));
+        return;
+    }
     const b = auswahl.biene;
     kopf.style.setProperty('--f', FARBEN[kasteVon(b)]);
     const liste = element('dl');
@@ -314,22 +332,20 @@ function fuelleKarte()
     if (!auswahl) return;
     const b = auswahl.biene;
     const werte = {
-        kaste: b.kaste === 'drohn' ? 'Drohn (Männchen)' : NAMEN[b.kaste],
+        kaste: t(b.kaste === 'drohn' ? 'Drohn (Männchen)' : NAMEN[b.kaste]),
         alter: altertext(b),
-        aufgabe: { koenigin: 'Eier legen', drohn: 'Eine Königin begatten' }[b.kaste] ?? `${NAMEN[b.aufgabe]}${b.abweichend ? ' (Aushilfe)' : ''}`,
-        status: auswahl.status,
+        aufgabe: b.kaste === 'arbeiterin' ? t(b.abweichend ? '{name} (Aushilfe)' : '{name}', { name: t(NAMEN[b.aufgabe]) }) : t({ koenigin: 'Eier legen', drohn: 'Eine Königin begatten' }[b.kaste]),
+        status: t(auswahl.status),
     };
     for (const dd of $('karte').querySelectorAll('dd')) if (dd.textContent !== werte[dd.dataset.feld]) dd.textContent = werte[dd.dataset.feld];
-    $('karte').querySelector('h2').textContent = NAMEN[kasteVon(b)];
+    setze($('karte').querySelector('h2'), NAMEN[kasteVon(b)]);
     $('karte').querySelector('.kopf').style.setProperty('--f', FARBEN[kasteVon(b)]);
     const hinweis = einfach() ? '' : b.kaste === 'koenigin' ? 'Der blaue Punkt stammt vom Imker. Blau steht für Geburtsjahre, die auf 0 oder 5 enden.'
         : b.kaste === 'drohn' ? 'Drohnen haben keinen Stachel und riesige Augen, um Königinnen im Flug zu entdecken.'
         : b.winter ? 'Winterbiene: im Herbst geschlüpft, lebt mehrere Monate.'
         : b.abweichend ? 'Sie übernimmt diese Aufgabe außerhalb des üblichen Alters, weil hier Bienen fehlen.' : '';
-    const p = $('karte').querySelector('.hinweis');
-    if (p.textContent !== hinweis) p.textContent = hinweis;
-    const warum = $('karte').querySelector('.warum span');
-    if (warum.textContent !== WARUM[kasteVon(b)]) warum.textContent = WARUM[kasteVon(b)];
+    setze($('karte').querySelector('.hinweis'), hinweis);
+    setze($('karte').querySelector('.warum span'), WARUM[kasteVon(b)]);
 }
 
 // --- Dashboard ---
@@ -381,25 +397,26 @@ function zeichneDashboard()
 {
     const s = volk.statistik();
     const anzahl = { ...s, koenigin: volk.koenigin ? 1 : 0 };
-    $('gesamt').textContent = zahl((s.arbeiterinnen + s.drohn) * MASSSTAB + anzahl.koenigin);
+    $('gesamt').textContent = ganz((s.arbeiterinnen + s.drohn) * MASSSTAB + anzahl.koenigin);
     for (const [kaste, { k, wert }] of Object.entries(bewohner)) {
         const n = kaste === 'arbeiterin' ? s.arbeiterinnen : anzahl[kaste];
-        wert.textContent = kaste === 'koenigin' ? n : zahl(n * MASSSTAB);
+        wert.textContent = kaste === 'koenigin' ? n : ganz(n * MASSSTAB);
         k.disabled = !n;
     }
     const groesste = Math.max(...AUFGABEN.map(a => s[a]), 1);
     for (const [g, z] of Object.entries(zeilen)) {
-        z.wert.textContent = g === 'koenigin' ? (volk.koenigin ? volk.notzucht ? 'jung' : '1' : 'fehlt') : zahl(anzahl[g] * MASSSTAB);
+        setze(z.wert, g === 'koenigin' ? (volk.koenigin ? volk.notzucht ? 'jung' : '1' : 'fehlt') : ganz(anzahl[g] * MASSSTAB));
         z.balken.style.setProperty('--w', g === 'koenigin' ? 0 : anzahl[g] / groesste);
         z.k.disabled = !anzahl[g];
     }
-    for (const [stadium, w] of Object.entries(brutfelder)) w.textContent = zahl(s[stadium] * MASSSTAB);
+    for (const [stadium, w] of Object.entries(brutfelder)) w.textContent = ganz(s[stadium] * MASSSTAB);
     for (const [name, v] of Object.entries(vorrat)) {
-        v.w.textContent = `${kg(volk[name])} kg`;
+        v.w.textContent = kg(volk[name]);
         v.i.style.setProperty('--w', volk[name] / v.max);
     }
     $('datum').textContent = datum(volk.tag);
-    $('jahr').textContent = `${saison(volk.tag)}, Jahr ${volk.jahr}${szene.nacht ? ' · nachts steht die Zeit' : szene.folgt && tempo ? ' · Zeit gebremst' : ''}`;
+    const zusatz = szene.nacht ? 'nachts steht die Zeit' : szene.folgt && tempo ? 'Zeit gebremst' : '';
+    $('jahr').textContent = `${t(saison(volk.tag))}, ${t('Jahr {n}', { n: volk.jahr })}${zusatz && ` · ${t(zusatz)}`}`;
     $('zeiger').style.left = `${(volk.tag - 1) / 3.65}%`;
     fuelleKarte();
     zeichneStoerungen();
@@ -420,7 +437,9 @@ function zeichneLog()
     if (!volk.ereignisse.length) return;
     for (const e of volk.ereignisse) {
         const li = element('li', undefined, e.art);
-        li.append(element('time', datum(e.tag)), element('span', e.text));
+        const zeit = element('time', datum(e.tag));
+        zeit.tag = e.tag;
+        li.append(zeit, element('span', e.text));
         $('log').prepend(li);
     }
     // In der einfachen Ansicht gibt es keine Liste, dort steht das Neueste im Bild.
@@ -431,12 +450,12 @@ function zeichneLog()
 
 // --- Steuerung ---
 
-const tempoKnoepfe = TEMPI.map(([t, name]) => knopf(name, () => setzeTempo(t), $('tempo')));
-function setzeTempo(t)
+const tempoKnoepfe = TEMPI.map(([wert, name]) => knopf(name, () => setzeTempo(wert), $('tempo')));
+function setzeTempo(neu)
 {
-    tempo = t;
-    $('leben-pause').textContent = t ? 'Pause' : 'Weiter';
-    tempoKnoepfe.forEach((k, i) => k.setAttribute('aria-pressed', TEMPI[i][0] === t));
+    tempo = neu;
+    setze($('leben-pause'), neu ? 'Pause' : 'Weiter');
+    tempoKnoepfe.forEach((k, i) => k.setAttribute('aria-pressed', TEMPI[i][0] === neu));
 }
 setzeTempo(1);
 
@@ -458,7 +477,7 @@ function neuesVolk(tag)
 for (const [s, name] of Object.entries({ fruehling: 'Frühling', sommer: 'Sommer', drohnenschlacht: 'Drohnenschlacht', herbst: 'Herbst', winter: 'Winter' })) {
     knopf(name, () => { neuesVolk(SPRUENGE[s]); if (szene.fahrt === null) szene.zeigeUebersicht(); }, $('spruenge')).className = s === 'drohnenschlacht' ? 'profi' : s;
 }
-$('jahresband').append(...MONATE.map(m => element('span', m)));
+$('jahresband').append(...Array.from({ length: 12 }, () => element('span')));
 
 let hitzeknopf;
 const stoerknoepfe = Object.fromEntries(['schwarm', 'koenigin', ...Object.keys(STOERUNGEN)].map(art => {
@@ -494,23 +513,23 @@ function zeichneStoerungen()
     for (const [art, k] of Object.entries(stoerknoepfe)) {
         if (art === 'koenigin') {
             k.disabled = !volk.koenigin;
-            k.textContent = PHASEN[volk.notzucht?.phase] ?? 'Ausprobieren';
+            setze(k, PHASEN[volk.notzucht?.phase] ?? 'Ausprobieren');
             continue;
         }
         if (art === 'schwarm') {
             k.disabled = !volk.schwarmbereit;
-            k.textContent = k.disabled ? 'Nur im Mai und Juni, mit Königin' : 'Ausprobieren';
+            setze(k, k.disabled ? 'Nur im Mai und Juni, mit Königin' : 'Ausprobieren');
             continue;
         }
         const rest = volk.stoerungen[art];
         if (rest) aktiv++;
-        k.textContent = art === 'varroa' && rest ? 'Imker behandelt die Milben' : rest ? `Beenden (noch ${Math.ceil(rest)} ${Math.ceil(rest) === 1 ? 'Tag' : 'Tage'})` : volk.kalt ? 'Nicht im Winter' : 'Ausprobieren';
+        setze(k, art === 'varroa' && rest ? 'Imker behandelt die Milben' : rest ? 'Beenden (noch {tage})' : volk.kalt ? 'Nicht im Winter' : 'Ausprobieren', { tage: Math.ceil(rest) });
         k.disabled = !rest && volk.kalt;
         k.setAttribute('aria-pressed', Boolean(rest));
     }
     hitzeknopf.hidden = !volk.stoerungen.hornisse;
     hitzeknopf.disabled = Boolean(schwarm.kugel);
-    $('stoerknopf').textContent = `Was passiert, wenn …?${aktiv ? ` (${aktiv})` : ''}`;
+    $('stoerknopf').textContent = `${t('Was passiert, wenn …?')}${aktiv ? ` (${aktiv})` : ''}`;
 }
 $('fuettern').addEventListener('click', () => { volk.fuettere(); szene.beute.aktualisiere(volk); zeichneLog(); zeichneDashboard(); });
 $('tour').addEventListener('click', starteTour);
@@ -523,7 +542,7 @@ $('leben-weg').append(...KAPITEL.map(k => element('li', k.name)));
 $('wer-knopf').addEventListener('click', () => $('wer').showModal());
 $('ansicht').addEventListener('click', () => {
     document.body.classList.toggle('einfach');
-    $('ansicht').textContent = einfach() ? 'Mehr zeigen' : 'Weniger zeigen';
+    setze($('ansicht'), einfach() ? 'Mehr zeigen' : 'Weniger zeigen');
     if (einfach()) setzeTempo(1);
     zeichneKarte();
 });
@@ -593,13 +612,40 @@ $('lebensende').addEventListener('close', () => { if ($('lebensende').returnValu
 $('wer').addEventListener('close', () => { const kaste = $('wer').returnValue; $('wer').returnValue = ''; if (kaste) zeigeEine(b => b.kaste === kaste); });
 $('ende').addEventListener('close', () => neuesVolk(SPRUENGE.sommer));
 
+// --- Sprache ---
+
+const sprachknoepfe = [...document.querySelectorAll('.sprachen')].flatMap(ziel => Object.entries(SPRACHEN).map(([kuerzel, name]) => {
+    const k = knopf(kuerzel.toUpperCase(), () => { setzeSprache(kuerzel); uebersetzeSeite(); }, ziel);
+    k.lang = kuerzel;
+    k.title = name;
+    k.setAttribute('aria-label', name);
+    return k;
+}));
+
+function uebersetzeSeite()
+{
+    document.documentElement.lang = aktuelleSprache();
+    document.title = t('Bienenstaat 3D – Die Hierarchie des Stocks');
+    document.querySelector('meta[name=description]').content = t('Interaktives Lernmodell: wie ein Honigbienenvolk sich organisiert.');
+    for (const e of document.body.querySelectorAll('*')) {
+        if (e.satz) setze(e, e.satz, e.werte);
+        if (e.beschriftung) e.setAttribute('aria-label', t(e.beschriftung));
+    }
+    [...$('jahresband').querySelectorAll('span')].forEach((e, i) => { e.textContent = new Date(2025, i).toLocaleDateString(aktuelleSprache(), { month: 'short' }).replace('.', ''); });
+    for (const e of $('log').querySelectorAll('time')) e.textContent = datum(e.tag);
+    for (const k of sprachknoepfe) k.setAttribute('aria-pressed', k.lang === aktuelleSprache());
+    zeichneKarte();
+    zeichneDashboard();
+}
+
 // --- Hauptschleife ---
 
 volk.melde('Es ist Frühsommer. Das Volk ist gesund und wächst.');
 szene.beute.aktualisiere(volk);
 zeichneLog();
-zeichneDashboard();
+uebersetzeSeite();
 zeichneKurve();
+document.body.style.visibility = '';
 $('start').showModal();
 
 let vorher = performance.now(), anzeigeUhr = 0, kurvenUhr = 0;
@@ -622,7 +668,7 @@ function bild(jetzt)
         if (volk.zusammenbruch && !$('ende').open) {
             beendeLeben();
             beendeFolgen();
-            $('ende-text').textContent = ENDE[volk.zusammenbruch];
+            setze($('ende-text'), ENDE[volk.zusammenbruch]);
             $('ende').showModal();
             setzeTempo(1);
         }

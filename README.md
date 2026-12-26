@@ -1,30 +1,30 @@
-# Bienenstaat 3D – Die Hierarchie des Stocks
+# Bienenstaat 3D – Life in the Beehive
 
-Ein aufgeschnittener Bienenstock zum Entdecken: Diese interaktive 3D-Simulation zeigt im Browser, wie ein Honigbienenvolk zusammenlebt. Hunderte Bienen putzen, füttern, bauen, bewachen und sammeln, und jede lässt sich anklicken und begleiten. Gemacht für Kinder und alle, die wissen wollen, wer im Bienenstock eigentlich bestimmt. (Niemand, auch nicht die Königin.)
+**English** · [Deutsch](README.de.md)
 
-*An interactive 3D simulation of a honeybee colony for children and curious adults, built with Three.js. The interface is in German.*
+A beehive cut open for you to explore: this interactive 3D simulation shows in the browser how a honeybee colony lives together. Hundreds of bees clean, feed, build, guard and forage, and you can click on any of them and follow it. Made for children and anyone who wonders who is actually in charge of a beehive. (Nobody, not even the queen.)
 
-**[Jetzt im Browser ausprobieren](https://matrixweber.github.io/bienenstaat-3d/)**, ohne Installation.
+**[Try it in your browser](https://alexander-weber.com/bienenstaat-3d/)**, no installation needed. Available in English, German, Spanish and Russian; switch at the top left.
 
-![Aufgeschnittener Bienenstock auf einer Blumenwiese](docs/bilder/uebersicht.jpg)
+![A beehive cut open on a flower meadow](docs/bilder/uebersicht.jpg)
 
-## Was es zu entdecken gibt
+## What there is to discover
 
-- **Ein Bienenleben:** Begleite die Biene Bina in knapp drei Minuten vom Ei bis zu ihrem letzten Flug.
-- **Drei Gruppen im Volk:** eine Königin mit Hofstaat, viele Arbeiterinnen und einige Drohnen.
-- **Arbeit nach Alter:** Putzbiene, Ammenbiene, Baubiene, Wächterin, Sammlerin. Fehlt irgendwo Hilfe, passt sich das Volk an.
-- **Schwänzeltanz:** Folge einer Sammlerin vom Tanz auf der Wabe bis zur Blüte und zurück.
-- **Das ganze Jahr:** Frühling, Sommer, Drohnenschlacht, Herbst und Wintertraube, dazu Tag und Nacht.
-- **Was passiert, wenn …?** Hornissen, Futtermangel, Verlust der Königin, Gift, Schwarm, Varroamilben und Kalkbrut.
-- **Mehr zeigen:** Blendet Zahlen, Verlauf und Fachtexte für alle ein, die es genauer wissen wollen.
+- **Life of a bee:** follow Bina the bee from egg to last flight in just under three minutes.
+- **Three groups in the colony:** one queen with her attendants, many workers and some drones.
+- **Work by age:** cleaner, nurse, builder, guard, forager. If help is missing somewhere, the colony adapts.
+- **Waggle dance:** follow a forager from her dance on the comb to the flower and back.
+- **The whole year:** spring, summer, drone eviction, autumn and winter cluster, plus day and night.
+- **What happens if …?** Hornets, lack of food, loss of the queen, poison, a swarm, varroa mites and chalkbrood.
+- **Show more:** adds numbers, charts and background texts for anyone who wants the details.
 
-| Ein Bienenleben | Nacht am Bienenstock |
+| Life of a bee | Night at the hive |
 | --- | --- |
-| ![Bina mit roter Schleife zwischen anderen Bienen auf der Wabe](docs/bilder/bienenleben.jpg) | ![Bienenstock bei Mondschein](docs/bilder/nacht.jpg) |
+| ![Bina with a red bow among other bees on the comb](docs/bilder/bienenleben.jpg) | ![The beehive by moonlight](docs/bilder/nacht.jpg) |
 
-## Selbst starten
+## Run it yourself
 
-Voraussetzung: [Node.js](https://nodejs.org) 22 (ab 22.12) oder 24 und ein Browser mit WebGL.
+You need [Node.js](https://nodejs.org) 22 (22.12 or later) or 24 and a browser with WebGL.
 
 ```sh
 git clone https://github.com/MatrixWeber/bienenstaat-3d.git
@@ -33,40 +33,43 @@ npm install
 npm run dev
 ```
 
-Dann http://127.0.0.1:8102 öffnen.
+Then open http://127.0.0.1:8102.
 
-`npm run build` erzeugt `dist/index.html`. Diese eine Datei läuft per Doppelklick, ohne Server und ohne Internet. `npm test` startet die Tests.
+`npm run build` creates `dist/index.html`. This single file opens with a double click, without a server or internet access. `npm test` runs the tests.
 
-## Bedienung
+## Controls
 
-| Eingabe | Wirkung |
+| Input | Effect |
 | --- | --- |
-| Pfeiltasten | Ansicht nach links, rechts, oben und unten verschieben |
-| Maus ziehen, Mausrad | drehen und zoomen |
-| Klick auf eine Biene | zeigt Alter, Aufgabe und Zustand |
-| Esc | Begleiten beenden |
+| Arrow keys | move the view left, right, up and down |
+| Drag with the mouse, mouse wheel | turn and zoom |
+| Click on a bee | shows age, job and current activity |
+| Esc | stop following |
 
-## Aufbau
+## Structure
 
-| Datei | Inhalt |
+| File | Contents |
 | --- | --- |
-| `src/modell.js` | Volksmodell: Alter, Aufgaben, Brut, Vorrat, Jahreslauf, Störungen |
-| `src/leben.js` | Kapitel des Bienenlebens |
-| `src/bewegung.js`, `src/tanz.js` | Laufen, Fliegen, Schwänzeltanz |
-| `src/wabe.js`, `src/wiese.js` | Lage der Zellen und Blumen |
-| `src/bienen.js`, `src/beute.js`, `src/natur.js`, `src/szene.js` | Darstellung mit Three.js |
-| `src/main.js`, `src/style.css` | Oberfläche und Hauptschleife |
+| `src/modell.js` | colony model: age, jobs, brood, stores, seasons, disturbances |
+| `src/leben.js` | chapters of the life of a bee |
+| `src/bewegung.js`, `src/tanz.js` | walking, flying, waggle dance |
+| `src/wabe.js`, `src/wiese.js` | positions of cells and flowers |
+| `src/bienen.js`, `src/beute.js`, `src/natur.js`, `src/szene.js` | rendering with Three.js |
+| `src/main.js`, `src/style.css` | user interface and main loop |
+| `src/texte.js`, `src/sprache.js` | translations and language selection |
 
-Begriffe erklärt das [Glossar](GLOSSARY.md), die wichtigste Entwurfsentscheidung steht in [docs/adr](docs/adr/0001-individuen-statt-bestaende.md).
+The code is written in German, and each German sentence is also the key to its translations in `src/texte.js`. Improvements to the translations are welcome.
 
-## Grenzen
+The [glossary](GLOSSARY.md) explains the terms, and the main design decision is recorded in [docs/adr](docs/adr/0001-individuen-statt-bestaende.md) (both in German).
 
-- Lernmodell, keine Vorhersage. Eine sichtbare Biene steht für etwa 50 echte.
-- Vom Schwarm wird nur der Auszug gezeigt, die Suche nach einer neuen Wohnung nicht. Von den Brutkrankheiten gibt es nur Kalkbrut.
-- Die Nacht ist ein Schalter. Sie wechselt nicht von selbst mit dem Tag, weil ein Tag im Modell nur fünf Sekunden dauert.
-- Die Bienen folgen Wegpunkten und halten auf der Wabe Abstand. Es sind keine echten Boids.
-- Bei niedriger Bildrate verringert die App selbst Auflösung, Gras und Schatten.
+## Limits
 
-## Lizenz
+- A learning model, not a forecast. One visible bee stands for about 50 real ones.
+- A swarm is only shown moving out, not searching for a new home. Chalkbrood is the only brood disease.
+- Night is a switch. It does not follow the day by itself, because a day in the model lasts only five seconds.
+- The bees follow waypoints and keep their distance on the comb. They are not true boids.
+- If the frame rate is low, the app reduces resolution, grass and shadows by itself.
 
-[MIT](LICENSE). Three.js steht ebenfalls unter MIT, die Schriften Gabarito und Atkinson Hyperlegible unter der SIL Open Font License 1.1.
+## License
+
+[MIT](LICENSE). Three.js is also MIT licensed. The fonts Gabarito, Atkinson Hyperlegible and Nunito are under the SIL Open Font License 1.1.
