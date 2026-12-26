@@ -1,0 +1,168 @@
+@font-face { font-family: 'Gabarito'; src: url('@fontsource/gabarito/files/gabarito-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+@font-face { font-family: 'Atkinson'; src: url('@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Atkinson'; src: url('@fontsource/atkinson-hyperlegible/files/atkinson-hyperlegible-latin-700-normal.woff2') format('woff2'); font-weight: 700; }
+
+/* Bemalte Bretter wie an alten Bienenkästen: jede Tafel hat ihre eigene Farbe. */
+:root {
+    --blau: #17475f;
+    --kalk: #f4f3ee;
+    --gelb: #f3b61f;
+    --rot: #a5331f;
+    --tinte: #1c1a17;
+    font: 400 15px/1.4 'Atkinson', sans-serif;
+    color: var(--tinte);
+}
+* { box-sizing: border-box; }
+details, #stoerungen { scrollbar-width: thin; scrollbar-color: #8fa5ad transparent; }
+[hidden] { display: none !important; }
+body { margin: 0; height: 100dvh; overflow: hidden; background: #d6ecf0; }
+#szene { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#szene:active { cursor: grabbing; }
+h1, h2, h3, summary, #datum, .gesamt output { font-family: 'Gabarito', sans-serif; font-weight: 700; margin: 0; line-height: 1.15; }
+h3 { font-size: 16px; margin: 16px 0 4px; }
+p { margin: 0 0 8px; }
+button, input { font: inherit; color: inherit; }
+button { cursor: pointer; border: 0; background: none; }
+button:disabled { cursor: default; opacity: 0.55; }
+:focus-visible { outline: 3px solid #fff; outline-offset: 1px; box-shadow: 0 0 0 5px var(--tinte); }
+.klein { font-size: 13px; margin: 8px 0 0; }
+
+.brett { border-radius: 3px; border: 0; }
+.blau { background: var(--blau); color: #fff; }
+.kalk { background: var(--kalk); color: var(--tinte); }
+.gelb { background: var(--gelb); color: var(--tinte); }
+.brett.rot { background: var(--rot); color: #fff; }
+
+header { position: fixed; top: 16px; left: 18px; width: 256px; padding: 6px 14px 8px; border-radius: 3px; pointer-events: none; background: var(--kalk); }
+h1 { font-size: 28px; }
+header p { font-size: 15px; margin: 0; }
+
+#links { position: fixed; top: 90px; left: 18px; bottom: 134px; width: 256px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+#rechts { position: fixed; top: 16px; right: 18px; bottom: 134px; width: 312px; display: flex; flex-direction: column; gap: 8px; pointer-events: none; }
+#links > *, #rechts > * { pointer-events: auto; }
+summary { padding: 8px 14px; font-size: 18px; cursor: pointer; }
+#volk { flex: 0 1 auto; min-height: 38px; padding-bottom: 10px; overflow: auto; }
+#volk > :not(summary) { margin-left: 14px; margin-right: 14px; }
+#volk h3 { font-size: 14px; margin-top: 7px; }
+.gesamt { display: flex; align-items: baseline; gap: 8px; margin-bottom: 4px; }
+.gesamt output { font-size: 30px; font-variant-numeric: tabular-nums; }
+
+#gruppen { list-style: none; padding: 0; margin-top: 0; }
+#gruppen button, .balkenzeile { display: grid; grid-template-columns: 1fr auto; width: 100%; padding: 1px 0 3px; text-align: left; position: relative; }
+#gruppen button span::before { content: ''; display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--f); margin-right: 8px; }
+#gruppen button:hover:not(:disabled) span { text-decoration: underline; text-underline-offset: 3px; }
+#gruppen b, .balkenzeile b { font-variant-numeric: tabular-nums; }
+#gruppen i, .balkenzeile i { grid-column: 1 / -1; height: 3px; background: var(--f); transform-origin: left; transform: scaleX(var(--w)); transition: transform 0.3s; }
+.dreier { display: grid; grid-template-columns: repeat(3, 1fr); }
+.dreier b { display: block; font-variant-numeric: tabular-nums; }
+.dreier span { font-size: 13px; }
+#kurve { width: calc(100% - 28px); height: 44px; display: block; background: #0f3547; }
+.legende { font-size: 13px; margin-top: 4px; margin-bottom: 0; }
+.legende i { display: inline-block; width: 14px; height: 3px; background: var(--f); vertical-align: middle; margin: 0 4px 0 8px; }
+.legende i:first-child { margin-left: 0; }
+
+#ereignisse { min-height: 38px; overflow: auto; flex: 0 1 auto; }
+#ereignisse[open] { flex: 1 0 132px; max-height: max-content; }
+#log { list-style: none; margin: 0; padding: 0 14px 10px; font-size: 14px; }
+#log li { padding: 5px 0; }
+#log time { display: block; font-size: 13px; color: #b9d6e2; }
+#log .warnung span { color: #ffd766; }
+#log .gefahr span { color: #ffb3a1; font-weight: 700; }
+#log .gut span { color: #b9f0a4; }
+
+#karte { padding: 12px 14px 14px; flex: none; }
+.kopf { display: flex; justify-content: space-between; align-items: center; }
+.kopf h2 { font-size: 24px; display: flex; align-items: center; gap: 9px; }
+.kopf[style] h2::before { content: ''; width: 16px; height: 16px; border-radius: 50%; background: var(--f); border: 2px solid var(--tinte); }
+.kopf button { font-size: 26px; line-height: 1; padding: 2px 8px; }
+#karte dl { display: grid; grid-template-columns: 74px 1fr; gap: 4px 8px; margin: 8px 0; }
+#karte dt { color: #5b564d; }
+#karte dd { margin: 0; font-weight: 700; }
+#karte dd[data-feld='status'] { min-height: 42px; }
+.hinweis { font-size: 14px; }
+.hinweis:empty { display: none; }
+.haupt, dialog button { background: var(--blau); color: #fff; padding: 8px 14px; border-radius: 3px; font-weight: 700; }
+.haupt { width: 100%; }
+
+#wissen { min-height: 38px; overflow: auto; }
+#wissen .text { padding: 0 14px 14px; }
+#wissen h3:first-child { margin-top: 2px; }
+#wissen ul { padding-left: 18px; margin: 4px 0 0; }
+#wissen li { margin-bottom: 4px; }
+#kasten { margin: 0; }
+#kasten dt { font-weight: 700; }
+#kasten dt::before { content: ''; display: inline-block; width: 11px; height: 11px; border-radius: 50%; background: var(--f); border: 1px solid var(--tinte); margin-right: 7px; }
+#kasten dd { margin: 0 0 6px; }
+#leben { margin: 6px 0 10px; }
+#leben div { display: grid; grid-template-columns: 1fr auto; padding-bottom: 5px; }
+#leben small { font-size: 13px; }
+#leben i { grid-column: 1 / -1; height: 9px; width: calc(100% * var(--breite)); margin-left: calc(100% * var(--von)); background: var(--f); border: 1px solid var(--tinte); }
+
+#untertitel { position: fixed; left: 50%; bottom: 142px; transform: translateX(-50%); width: min(560px, calc(100vw - 660px)); min-width: 300px; margin: 0; padding: 11px 16px; background: var(--tinte); color: #fff; font-size: 17px; text-align: center; border-radius: 3px; }
+
+#pult { position: fixed; left: 18px; right: 18px; bottom: 16px; display: flex; gap: 26px; padding: 12px 16px; align-items: stretch; }
+.block { display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+.breit { flex: 1; min-width: 0; }
+.datum { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; min-width: 262px; }
+#datum { font-size: 24px; }
+.datum small { font-size: 14px; }
+.gruppe { display: flex; gap: 4px; }
+.gruppe button { background: #ffd970; padding: 7px 12px; border-radius: 3px; white-space: nowrap; }
+.gruppe button:hover { background: #ffe9ab; }
+.gruppe button[aria-pressed='true'] { background: var(--tinte); color: #fff; }
+.gruppe .rot { background: var(--rot); color: #fff; font-weight: 700; }
+.gruppe .rot:hover { background: #8a2614; }
+#spruenge button { flex: 1; }
+#jahresband { position: relative; display: grid; grid-template-columns: repeat(12, 1fr); font-size: 13px; height: 30px; align-items: end; border-bottom: 3px solid var(--tinte); }
+#jahresband span { text-align: left; padding-left: 4px; border-left: 1px solid var(--tinte); }
+#zeiger { position: absolute; bottom: -8px; width: 13px; height: 13px; margin-left: -6px; border-radius: 50%; background: var(--rot); border: 2px solid var(--tinte); }
+.haken { display: flex; gap: 14px; font-size: 14px; }
+.haken label { display: flex; align-items: center; gap: 5px; white-space: nowrap; cursor: pointer; }
+.haken input { width: 16px; height: 16px; margin: 0; accent-color: var(--tinte); }
+
+#stoerungen { position: fixed; inset: auto 18px 134px auto; width: 330px; margin: 0; padding: 14px; max-height: calc(100dvh - 150px); overflow: auto; }
+#stoerungen h2 { font-size: 21px; }
+.stoerung { padding: 10px 0; }
+.stoerung h3 { margin: 0 0 2px; }
+.stoerung p { font-size: 14px; }
+#stoerungen button { background: #fff; color: var(--tinte); width: 100%; padding: 7px 10px; border-radius: 3px; font-weight: 700; }
+#stoerungen button[aria-pressed='true'] { background: var(--tinte); color: #fff; }
+#fuettern { margin-top: 8px; }
+#stoerungen #fuettern { background: var(--gelb); }
+#fuettern small { font-weight: 400; }
+
+dialog { width: min(480px, calc(100vw - 32px)); padding: 24px 26px; color: var(--tinte); }
+dialog::backdrop { background: rgb(10 35 48 / 45%); }
+dialog h2 { font-size: 28px; margin-bottom: 10px; }
+dialog ul { padding-left: 20px; }
+dialog li { margin-bottom: 5px; }
+dialog form { display: flex; gap: 8px; margin-top: 16px; flex-wrap: wrap; }
+dialog button + button { background: var(--gelb); color: var(--tinte); }
+
+@media (max-width: 1250px) {
+    .haken { flex-wrap: wrap; gap: 4px 12px; }
+    #pult { gap: 16px; }
+    .gruppe button { padding: 7px 8px; }
+    .datum { min-width: 0; flex-direction: column; gap: 0; }
+}
+@media (max-width: 1000px) {
+    #pult { flex-wrap: wrap; gap: 8px 14px; left: 8px; right: 8px; bottom: 8px; padding: 9px; }
+    .breit { order: 3; flex-basis: 100%; }
+    #jahresband { display: none; }
+    .datum { flex-direction: row; gap: 8px; }
+    .gruppe { flex-wrap: wrap; }
+    #links, #rechts, #stoerungen { bottom: 215px; }
+    #untertitel { bottom: 222px; width: calc(100vw - 32px); }
+}
+@media (max-width: 700px) {
+    header p { display: none; }
+    header { top: 8px; left: 8px; width: auto; padding: 4px 10px; }
+    h1 { font-size: 20px; }
+    #links { top: 48px; left: 8px; width: calc(50vw - 12px); max-width: 256px; }
+    #rechts { top: 48px; right: 8px; width: calc(50vw - 12px); }
+    #links, #rechts, #stoerungen { bottom: 290px; }
+    #untertitel { bottom: 298px; font-size: 15px; }
+    summary { font-size: 15px; padding: 7px 10px; }
+    #karte { position: fixed; left: 8px; right: 8px; bottom: 290px; }
+    #jahr { white-space: normal; }
+}
