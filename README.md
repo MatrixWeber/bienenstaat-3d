@@ -1,20 +1,48 @@
 # Bienenstaat 3D – Die Hierarchie des Stocks
 
-Interaktives 3D-Lernmodell eines Honigbienenvolks: Königin, Arbeiterinnen und Drohnen, Arbeitsteilung nach Alter, Jahreslauf und Störungen. Läuft offline im Browser und startet in einer einfachen Ansicht für Kinder. „Mehr zeigen“ blendet Zahlen, Verlauf und Fachtexte ein.
+Ein aufgeschnittener Bienenstock zum Entdecken: Diese interaktive 3D-Simulation zeigt im Browser, wie ein Honigbienenvolk zusammenlebt. Hunderte Bienen putzen, füttern, bauen, bewachen und sammeln, und jede lässt sich anklicken und begleiten. Gemacht für Kinder und alle, die wissen wollen, wer im Bienenstock eigentlich bestimmt. (Niemand, auch nicht die Königin.)
+
+*An interactive 3D simulation of a honeybee colony for children and curious adults, built with Three.js. The interface is in German.*
+
+![Aufgeschnittener Bienenstock auf einer Blumenwiese](docs/bilder/uebersicht.jpg)
+
+## Was es zu entdecken gibt
+
+- **Ein Bienenleben:** Begleite die Biene Bina in knapp drei Minuten vom Ei bis zu ihrem letzten Flug.
+- **Drei Gruppen im Volk:** eine Königin mit Hofstaat, viele Arbeiterinnen und einige Drohnen.
+- **Arbeit nach Alter:** Putzbiene, Ammenbiene, Baubiene, Wächterin, Sammlerin. Fehlt irgendwo Hilfe, passt sich das Volk an.
+- **Schwänzeltanz:** Folge einer Sammlerin vom Tanz auf der Wabe bis zur Blüte und zurück.
+- **Das ganze Jahr:** Frühling, Sommer, Drohnenschlacht, Herbst und Wintertraube, dazu Tag und Nacht.
+- **Was passiert, wenn …?** Hornissen, Futtermangel, Verlust der Königin, Gift, Schwarm, Varroamilben und Kalkbrut.
+- **Mehr zeigen:** Blendet Zahlen, Verlauf und Fachtexte für alle ein, die es genauer wissen wollen.
+
+| Ein Bienenleben | Nacht am Bienenstock |
+| --- | --- |
+| ![Bina mit roter Schleife zwischen anderen Bienen auf der Wabe](docs/bilder/bienenleben.jpg) | ![Bienenstock bei Mondschein](docs/bilder/nacht.jpg) |
 
 ## Start
 
-- Ohne Installation: `dist/index.html` im Browser öffnen (vorher einmal `npm install && npm run build`).
-- Entwicklung: `npm run dev`, dann http://127.0.0.1:8102
-- Tests: `npm test`
+Voraussetzung: [Node.js](https://nodejs.org) 22 (ab 22.12) oder 24 und ein Browser mit WebGL.
+
+```sh
+git clone https://github.com/MatrixWeber/bienenstaat-3d.git
+cd bienenstaat-3d
+npm install
+npm run dev
+```
+
+Dann http://127.0.0.1:8102 öffnen.
+
+`npm run build` erzeugt `dist/index.html`. Diese eine Datei läuft per Doppelklick, ohne Server und ohne Internet. `npm test` startet die Tests.
 
 ## Bedienung
 
-- Pfeiltasten: Ansicht nach links, rechts, oben und unten verschieben. Maus: ziehen zum Drehen, Rad zum Zoomen, Klick auf eine Biene für ihre Karte.
-- „Ein Bienenleben“: begleitet die Biene Bina vom Ei bis zum Tod (knapp drei Minuten).
-- „Wer bestimmt hier?“: erklärt, warum niemand die Bienen ernennt.
-- „Was passiert, wenn …?“: Hornissen, Futtermangel, Verlust der Königin, Gift, Schwarm, Varroamilben, Kalkbrut.
-- „Nacht machen“: hält die Volkszeit an und lässt das Volk schlafen.
+| Eingabe | Wirkung |
+| --- | --- |
+| Pfeiltasten | Ansicht nach links, rechts, oben und unten verschieben |
+| Maus ziehen, Mausrad | drehen und zoomen |
+| Klick auf eine Biene | zeigt Alter, Aufgabe und Zustand |
+| Esc | Begleiten beenden |
 
 ## Aufbau
 
@@ -27,7 +55,7 @@ Interaktives 3D-Lernmodell eines Honigbienenvolks: Königin, Arbeiterinnen und D
 | `src/bienen.js`, `src/beute.js`, `src/natur.js`, `src/szene.js` | Darstellung mit Three.js |
 | `src/main.js`, `src/style.css` | Oberfläche und Hauptschleife |
 
-Begriffe stehen in `GLOSSARY.md`, die wichtigste Entscheidung in `docs/adr/`.
+Begriffe erklärt das [Glossar](GLOSSARY.md), die wichtigste Entwurfsentscheidung steht in [docs/adr](docs/adr/0001-individuen-statt-bestaende.md).
 
 ## Grenzen
 
