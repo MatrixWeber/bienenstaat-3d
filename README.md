@@ -4,6 +4,8 @@ Ein aufgeschnittener Bienenstock zum Entdecken: Diese interaktive 3D-Simulation 
 
 *An interactive 3D simulation of a honeybee colony for children and curious adults, built with Three.js. The interface is in German.*
 
+**[Jetzt im Browser ausprobieren](https://matrixweber.github.io/bienenstaat-3d/)**, ohne Installation.
+
 ![Aufgeschnittener Bienenstock auf einer Blumenwiese](docs/bilder/uebersicht.jpg)
 
 ## Was es zu entdecken gibt
@@ -20,7 +22,7 @@ Ein aufgeschnittener Bienenstock zum Entdecken: Diese interaktive 3D-Simulation 
 | --- | --- |
 | ![Bina mit roter Schleife zwischen anderen Bienen auf der Wabe](docs/bilder/bienenleben.jpg) | ![Bienenstock bei Mondschein](docs/bilder/nacht.jpg) |
 
-## Start
+## Selbst starten
 
 Voraussetzung: [Node.js](https://nodejs.org) 22 (ab 22.12) oder 24 und ein Browser mit WebGL.
 
@@ -64,3 +66,7 @@ Begriffe erklärt das [Glossar](GLOSSARY.md), die wichtigste Entwurfsentscheidun
 - Die Nacht ist ein Schalter. Sie wechselt nicht von selbst mit dem Tag, weil ein Tag im Modell nur fünf Sekunden dauert.
 - Die Bienen folgen Wegpunkten und halten auf der Wabe Abstand. Es sind keine echten Boids.
 - Bei niedriger Bildrate verringert die App selbst Auflösung, Gras und Schatten.
+
+## Lizenz
+
+[MIT](LICENSE). Three.js steht ebenfalls unter MIT, die Schriften Gabarito und Atkinson Hyperlegible unter der SIL Open Font License 1.1.
