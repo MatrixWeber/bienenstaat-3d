@@ -43,6 +43,7 @@ Then open http://127.0.0.1:8102.
 | --- | --- |
 | Arrow keys | move the view left, right, up and down |
 | Drag with the mouse, mouse wheel | turn and zoom |
+| Touch: one finger, two fingers | turn, zoom and move |
 | Click on a bee | shows age, job and current activity |
 | Esc | stop following |
 

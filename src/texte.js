@@ -209,6 +209,7 @@ export const TEXTE = {
     // Start
     'Hallo im Bienenstock!': ['Welcome to the beehive!', '¡Hola desde la colmena!', 'Привет из улья!'],
     'Hier wohnen etwa 30.000 Bienen. Klick eine an und schau, was sie gerade macht.': ['About 30,000 bees live here. Click on one and see what she is doing.', 'Aquí viven unas 30 000 abejas. Haz clic en una y mira qué está haciendo.', 'Здесь живёт около 30 000 пчёл. Нажми на любую и посмотри, что она делает.'],
+    'Wische mit einem Finger, um dich zu drehen. Mit zwei Fingern gehst du näher heran oder bewegst dich weiter.': ['Swipe with one finger to turn. Use two fingers to get closer or to move around.', 'Desliza un dedo para girar. Usa dos dedos para acercarte o moverte.', 'Проведи одним пальцем, чтобы повернуть. Двумя пальцами приближай или двигайся.'],
     'Mit den Pfeiltasten bewegst du dich. Mit der Maus drehst du, mit dem Mausrad gehst du näher heran.': ['Use the arrow keys to move. Drag with the mouse to turn, and use the wheel to get closer.', 'Muévete con las flechas. Gira con el ratón y acércate con la rueda.', 'Двигайся стрелками. Поворачивай мышкой, а колёсиком приближай.'],
     'Ein Bienenleben ansehen': ['Watch the life of a bee', 'Ver la vida de una abeja', 'Посмотреть жизнь пчелы'],
     'Selbst entdecken': ['Explore on my own', 'Explorar por mi cuenta', 'Исследовать самому'],

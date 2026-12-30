@@ -201,6 +201,8 @@ body:not(.einfach) #taten { display: grid; grid-template-columns: repeat(3, auto
 .tasten { clear: both; display: flex; gap: 14px; align-items: center; margin-top: 14px; }
 .tasten span:has(kbd) { display: flex; gap: 3px; }
 kbd { font: 700 18px/30px 'Atkinson', sans-serif; width: 32px; text-align: center; background: #fff; border: 2px solid var(--tinte); border-bottom-width: 4px; border-radius: 4px; }
+.nur-finger { display: none; clear: both; }
+@media (hover: none) and (pointer: coarse) { .nur-maus { display: none !important; } .nur-finger { display: block; } }
 #start form button { font-size: 19px; padding: 12px 18px; }
 #start .sprachen { margin: -8px 0 12px -6px; }
 #wer { width: min(680px, calc(100vw - 24px)); }
@@ -266,4 +268,45 @@ kbd { font: 700 18px/30px 'Atkinson', sans-serif; width: 32px; text-align: cente
     .wege div { grid-template-columns: 1fr 1fr; }
     .wege i { display: none; }
     #wer .wege div button { grid-column: 1 / -1; justify-content: center; }
+}
+
+/* Handy quer: Tafeln werden zu schmalen Zeilen, damit der Stock dazwischen sichtbar bleibt. Zu lange Zeilen lassen sich wischen. */
+@media (max-height: 500px) and (orientation: landscape) {
+    .einfach #links { top: 8px; left: 8px; right: 8px; bottom: auto; width: auto; max-width: none; flex-direction: row; }
+    .einfach header { flex-wrap: nowrap; padding: 4px 10px; gap: 4px 10px; white-space: nowrap; }
+    h1 { font-size: 18px; }
+    .einfach #bewohner { flex: 1; min-width: 0; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 5px; }
+    .einfach #bewohner button { display: block; padding: 3px 8px; border-left-width: 6px; overflow: hidden; }
+    #bewohner strong, #bewohner b { display: block; font-size: 14px; }
+    #bewohner small { display: none; }
+    .einfach #karte { position: fixed; top: 70px; right: 8px; left: auto; bottom: auto; width: 312px; max-height: calc(100dvh - var(--pult, 110px) - 86px); overflow: auto; }
+    .einfach #pult { flex-wrap: wrap; gap: 5px 14px; padding: 6px; bottom: 6px; left: 8px; right: 8px; max-width: calc(100vw - 16px); }
+    .einfach #pult > * { min-width: 0; max-width: 100%; }
+    .einfach #pult .gruppe { flex-wrap: nowrap; justify-content: flex-start; gap: 5px; overflow-x: auto; scrollbar-width: none; }
+    .einfach #pult .gruppe button { flex: none; padding: 7px 10px; font-size: 14px; }
+    .einfach #untertitel { bottom: calc(var(--pult, 110px) + 12px); padding: 7px 14px; font-size: 16px; }
+    body:not(.einfach) :is(#links, #rechts) { top: 8px; bottom: calc(var(--pult, 110px) + 12px); gap: 5px; }
+    body:not(.einfach) #links { left: 8px; width: 290px; }
+    body:not(.einfach) #rechts { top: 50px; right: 8px; width: 270px; }
+    body:not(.einfach) header { flex-wrap: nowrap; width: max-content; padding: 4px 10px; white-space: nowrap; }
+    body:not(.einfach) :is(#links, #rechts) > details > summary { padding: 5px 10px; font-size: 15px; }
+    body:not(.einfach) #pult { left: 8px; right: 8px; bottom: 6px; padding: 6px; gap: 5px 12px; }
+    body:not(.einfach) #pult .block { min-width: 0; }
+    body:not(.einfach) #pult .block.profi { display: flex; flex: none; flex-flow: row nowrap; align-items: center; gap: 10px; }
+    body:not(.einfach) #pult .breit { order: 0; flex: 1 1 0; }
+    body:not(.einfach) #pult .block:last-child { flex: 1 1 100%; }
+    body:not(.einfach) #pult .gruppe { display: flex; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    body:not(.einfach) #pult .gruppe button { flex: none; padding: 5px 9px; font-size: 14px; white-space: nowrap; }
+    #datum { font-size: 17px; }
+    .datum { flex-direction: column; align-items: flex-start; gap: 0; }
+    .datum small { font-size: 12px; }
+    #untertitel { bottom: calc(var(--pult, 110px) + 12px); padding: 6px 12px; font-size: 15px; }
+    #leben-tafel { bottom: 6px; padding: 8px 14px; }
+    #leben-weg { margin-bottom: 6px; padding-bottom: 8px; font-size: 13px; background-size: calc(100% * var(--w, 0)) 5px, 100% 5px; }
+    .erzaehlung { grid-template-columns: minmax(110px, auto) 1fr auto; gap: 14px; }
+    .erzaehlung > div:first-child { display: block; }
+    .erzaehlung h2 { font-size: 20px; }
+    #leben-text { min-height: 66px; font-size: 16px; }
+    .erzaehlung .gruppe { flex-direction: column; flex-wrap: nowrap; gap: 4px; }
+    .erzaehlung .gruppe button { padding: 5px 10px; font-size: 14px; }
 }

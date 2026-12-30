@@ -43,6 +43,7 @@ Dann http://127.0.0.1:8102 öffnen.
 | --- | --- |
 | Pfeiltasten | Ansicht nach links, rechts, oben und unten verschieben |
 | Maus ziehen, Mausrad | drehen und zoomen |
+| Touch: ein Finger, zwei Finger | drehen, zoomen und bewegen |
 | Klick auf eine Biene | zeigt Alter, Aufgabe und Zustand |
 | Esc | Begleiten beenden |
 
